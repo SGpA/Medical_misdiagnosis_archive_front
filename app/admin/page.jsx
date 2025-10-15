@@ -76,7 +76,10 @@ export default function AdminPage() {
     }, [])
 
 
-    const [cases, setCases] = useState(mockCases)
+    const [cases, setCases] = useState([])
+    const [currentPage, setCurrentPage] = useState(1); // 현재 페이지 상태
+    const [isLoadingMore, setIsLoadingMore] = useState(false); // '더 보기' 로딩 상태
+    const [hasMore, setHasMore] = useState(true); // 더 불러올 데이터가 있는지 여부
     const [selectedUser, setSelectedUser] = useState(null)
     const [selectedCase, setSelectedCase] = useState(null)
     const [isLoading, setIsLoading] = useState(false)
@@ -125,17 +128,21 @@ export default function AdminPage() {
         setMessage("사용자 권한이 업데이트되었습니다.")
     }
 
-    const handleDataExport = async () => {
-        setIsLoading(true)
-        // Simulate export process
-        setTimeout(() => {
-            setMessage("데이터 내보내기가 완료되었습니다.")
-            setIsLoading(false)
-        }, 2000)
-    }
+    // const handleDataExport = async () => {
+    //     setIsLoading(true)
+    //     // Simulate export process
+    //     setTimeout(() => {
+    //         setMessage("데이터 내보내기가 완료되었습니다.")
+    //         setIsLoading(false)
+    //     }, 2000)
+    // }
 
+    // API 통해 오진 사례 가져옴
     const handleDataImport = async () => {
         setIsLoading(true)
+
+        await apiClient.importCases();
+
         // Simulate import process
         setTimeout(() => {
             setMessage("데이터 가져오기가 완료되었습니다.")
@@ -143,8 +150,66 @@ export default function AdminPage() {
         }, 2000)
     }
 
-    // 사례 업데이트 기능
+    // '새로고침' 버튼 통해 사례 불러오기
+    useEffect(() => {
+        fetchCases(1, true)
+    }, [])
 
+    const fetchCases = async (page, isInitialLoad = false) => {
+
+        // 이미 마지막 페이지라면 함수를 실행하지 않음
+        if (!hasMore && !isInitialLoad) return;
+
+        // if (isInitialLoad) setIsLoading(true);
+        // else setIsLoadingMore(true);
+        //
+        // if (page === 1) setIsLoading(true, isInitialLoad = false); // 전체 로딩
+        // else setIsLoadingMore(true); // 더 보기 로딩
+
+        if (isInitialLoad) {
+            setIsLoading(true); // 초기 로딩일 때만 전체 로딩 표시
+        } else {
+            setIsLoadingMore(true); // '더 보기'일 때는 버튼 로딩 표시
+        }
+
+        try {
+            setIsLoading(true)
+            const response = await apiClient.getAdminCases(`?page=${page}&limit=20`)
+            console.log(response) // <- 이거 찍어서 실제 구조 확인
+
+            const { cases, totalPages } = response; // 구조 분해로 추출
+            // const data = Array.isArray(response) ? response : response.data
+
+            const mappedCases = cases.map((c) => ({
+                id: c.id,
+                title: c.title,
+                specialty: c.specialty || "-", // API에 없으면 기본값
+                severity: c.severity || "-",
+                createdAt: c.createdAt ? new Date(c.createdAt) : null,
+                author: c.author || "-",
+            }))
+            console.log(cases.map(c => c._id))
+
+            // ✅ 핵심: 첫 로딩이 아닐 경우, 기존 데이터 뒤에 새 데이터를 이어 붙입니다.
+            setCases(prevCases => isInitialLoad ? mappedCases : [...prevCases, ...mappedCases]);
+
+            // 마지막 페이지인지 확인하여 '더 보기' 버튼 표시 여부 결정
+            if (page >= totalPages) {
+                setHasMore(false);
+            }
+        } catch (error) {
+            console.error("오진 사례 불러오기 실패:", error)
+        } finally {
+            if (isInitialLoad) setIsLoading(false);
+            else setIsLoadingMore(false);
+        }
+    }
+
+    const handleLoadMore = () => {
+        const nextPage = currentPage + 1;
+        setCurrentPage(nextPage);
+        fetchCases(nextPage);
+    };
 
     return (
         <AuthProvider>
@@ -327,9 +392,9 @@ export default function AdminPage() {
                                                     <CardTitle>사례 관리</CardTitle>
                                                     <CardDescription>의료오진사례를 추가, 수정, 삭제할 수 있습니다</CardDescription>
                                                 </div>
-                                                <Button>
+                                                <Button onClick={fetchCases}>
                                                     <Plus className="h-4 w-4 mr-2"/>
-                                                    사례 추가
+                                                    새로 고침
                                                 </Button>
                                             </div>
                                         </CardHeader>
@@ -389,7 +454,7 @@ export default function AdminPage() {
                                                                                     : "심각"}
                                                                     </Badge>
                                                                 </TableCell>
-                                                                <TableCell>{case_.createdAt.toLocaleDateString("ko-KR")}</TableCell>
+                                                                <TableCell>{case_.createdAt ? case_.createdAt.toLocaleDateString("ko-KR") : '-'}</TableCell>
                                                                 <TableCell>{case_.createdBy}</TableCell>
                                                                 <TableCell>
                                                                     <div className="flex items-center gap-2">
@@ -412,6 +477,17 @@ export default function AdminPage() {
                                                 </Table>
                                             </div>
                                         </CardContent>
+                                        <div className="text-center mt-8">
+                                            {/* 더 불러올 데이터가 있을 때만 버튼을 보여줍니다. */}
+                                            {hasMore && (
+                                                <Button onClick={handleLoadMore} disabled={isLoadingMore}>
+                                                    {isLoadingMore ? "불러오는 중..." : "더 보기"}
+                                                </Button>
+                                            )}
+                                            {!hasMore && cases.length > 0 && (
+                                                <p className="text-muted-foreground">모든 사례를 불러왔습니다.</p>
+                                            )}
+                                        </div>
                                     </Card>
                                 </TabsContent>
 
@@ -420,15 +496,15 @@ export default function AdminPage() {
                                     <div className="space-y-6">
                                         <Card>
                                             <CardHeader>
-                                                <CardTitle>데이터 가져오기/내보내기</CardTitle>
+                                                <CardTitle>사례 업데이트</CardTitle>
                                                 <CardDescription>외부 API를 통한 데이터 동기화 및 백업</CardDescription>
                                             </CardHeader>
                                             <CardContent className="space-y-4">
                                                 <div className="grid md:grid-cols-2 gap-4">
-                                                    <Button onClick={handleDataExport} disabled={isLoading}
+                                                    <Button onClick={handleDataImport} disabled={isLoading}
                                                             className="h-20 flex-col gap-2">
                                                         <Download className="h-6 w-6"/>
-                                                        {isLoading ? "내보내는 중..." : "데이터 내보내기"}
+                                                        {isLoading ? "가져오는 중..." : "데이터 가져오기"}
                                                     </Button>
                                                     <Button
                                                         onClick={handleDataImport}
@@ -443,6 +519,7 @@ export default function AdminPage() {
                                             </CardContent>
                                         </Card>
 
+                                        {/*
                                         <Card>
                                             <CardHeader>
                                                 <CardTitle>외부 API 연동</CardTitle>
@@ -460,6 +537,7 @@ export default function AdminPage() {
                                                 <Button>연동 설정 저장</Button>
                                             </CardContent>
                                         </Card>
+                                        */}
                                     </div>
                                 </TabsContent>
 

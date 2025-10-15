@@ -165,7 +165,7 @@ export default function HomePage() {
         <div className="container mx-auto text-center">
           <h2 className="text-3xl font-bold mb-4">지금 시작하세요</h2>
           <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">
-            의료오진사례 아카이브와 함께 더 정확한 진단 능력을 기르고 환자 안전을 향상시켜보세요
+            의료오진사례 '오해'와 함께 더 정확한 진단 능력을 기르고 환자 안전을 향상시켜보세요
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button size="lg" variant="secondary" asChild>

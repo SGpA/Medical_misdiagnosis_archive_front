@@ -75,10 +75,12 @@ export default function MyPage() {
     }
 
     // 비밀번호 변경 기능
+    const [newPassword, setNewPassword] = useState("");
     const handleUpdatePassword = async () => {
         try {
-            await apiClient.updateUserPassword(user);
-            alert("비밀번호가 변경되었습니다..");
+            await apiClient.updateUserPassword(user.id, newPassword); // user 전체 말고 id + 비밀번호만
+            alert("비밀번호가 변경되었습니다.");
+            window.location.href = "/auth/login";
         } catch (error) {
             console.error("비밀번호 변경 실패:", error);
             alert("비밀번호 변경에 실패했습니다. 다시 시도해주세요.");
@@ -464,10 +466,29 @@ export default function MyPage() {
                                         <CardDescription>계정 보안과 데이터를 관리하세요</CardDescription>
                                     </CardHeader>
                                     <CardContent className="space-y-4">
+
+                                        <div>
+                                            <input
+                                                type="password"
+                                                placeholder="새 비밀번호 입력"
+                                                value={newPassword}
+                                                onChange={(e) => setNewPassword(e.target.value)}
+                                                className="border p-2 rounded w-full mb-2"
+                                            />
+                                            <Button
+                                                variant="outline"
+                                                className="w-full justify-start bg-transparent"
+                                                onClick={handleUpdatePassword}
+                                            >
+                                                <Edit className="mr-2 h-4 w-4" />
+                                                비밀번호 변경
+                                            </Button>
+                                        </div>
+                                        {/*
                                         <Button variant="outline" className="w-full justify-start bg-transparent" onClick={handleUpdatePassword}>
                                             <Edit className="mr-2 h-4 w-4"/>
                                             비밀번호 변경
-                                        </Button>
+                                        </Button>*/}
                                         <Button variant="outline" className="w-full justify-start bg-transparent">
                                             <Download className="mr-2 h-4 w-4"/>
                                             데이터 내보내기

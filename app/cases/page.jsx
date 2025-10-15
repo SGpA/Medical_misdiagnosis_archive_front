@@ -23,6 +23,7 @@ export default function CasesPage() {
   })
 
   // Mock data
+  // 사례 검색 -> 통해서 나오는 MOCK CASES
   useEffect(() => {
     const mockCases = [
       {
@@ -36,7 +37,7 @@ export default function CasesPage() {
         gender: "남성",
         date: "2024.03.15",
         description: "전형적이지 않은 심근경색 증상으로 인한 오진 사례",
-        symptoms: ["복통", "소화불량", "구토"],
+        symptoms: ["복통", "소화불량", "구토", "TEST"],
         learningPoints: ["비전형적 심근경색 증상 인지", "심전도 해석의 중요성"],
       },
       {
