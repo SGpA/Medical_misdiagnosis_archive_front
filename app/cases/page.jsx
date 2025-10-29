@@ -1,19 +1,29 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useSearchParams } from "next/navigation"; // 👈 Import 추가
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select"
-import { Search, Filter, Grid, List, SortAsc } from "lucide-react"
+// 🔽 [추가] 페이지네이션 아이콘
+import { Search, Filter, Grid, List, SortAsc, ChevronLeft, ChevronRight } from "lucide-react"
 import { CaseGrid } from "../../components/case-grid"
 import { CaseFilters } from "../../components/case-filters"
+import apiClient from "../../lib/api"
+import { useUser } from "../../context/usercontext"
 
 export default function CasesPage() {
-  const [cases, setCases] = useState([])
-  const [filteredCases, setFilteredCases] = useState([])
-  const [searchQuery, setSearchQuery] = useState("")
+  const searchParams = useSearchParams()
+  const initialQuery = searchParams.get("q") || ""
+
+  // 서버 페이지네이션용 State
+  const [casePage, setCasePage] = useState(null)
+  const [currentPage, setCurrentPage] = useState(0) // 👈 현재 페이지 (0부터 시작)
+
+  // searchQuery의 초기값으로 initialQuery 사용
+  const [searchQuery, setSearchQuery] = useState(initialQuery)
   const [viewMode, setViewMode] = useState("grid")
-  const [sortBy, setSortBy] = useState("date")
+  const [sortBy, setSortBy] = useState("date") // 👈 백엔드와 이 값을 맞춰야 함 (예: "date,desc")
   const [isLoading, setIsLoading] = useState(true)
   const [filters, setFilters] = useState({
     specialty: "",
@@ -22,117 +32,52 @@ export default function CasesPage() {
     gender: "",
   })
 
-  // Mock data
-  // 사례 검색 -> 통해서 나오는 MOCK CASES
+  // 유저 정보
+  const { user, setUser } = useUser();
+
+  // 모든 상태 변경을 감지하여 API를 호출하는 단일 useEffect
   useEffect(() => {
-    const mockCases = [
-      {
-        id: 1,
-        title: "급성 복통으로 내원한 65세 남성 환자",
-        initialDiagnosis: "급성 위염",
-        finalDiagnosis: "급성 심근경색",
-        specialty: "내과",
-        severity: "높음",
-        age: 65,
-        gender: "남성",
-        date: "2024.03.15",
-        description: "전형적이지 않은 심근경색 증상으로 인한 오진 사례",
-        symptoms: ["복통", "소화불량", "구토", "TEST"],
-        learningPoints: ["비전형적 심근경색 증상 인지", "심전도 해석의 중요성"],
-      },
-      {
-        id: 2,
-        title: "두통을 호소하는 45세 여성 환자",
-        initialDiagnosis: "긴장성 두통",
-        finalDiagnosis: "뇌동맥류",
-        specialty: "신경과",
-        severity: "매우 높음",
-        age: 45,
-        gender: "여성",
-        date: "2024.03.10",
-        description: "일반적인 두통으로 오인된 뇌동맥류 사례",
-        symptoms: ["두통", "목 경직", "시야 장애"],
-        learningPoints: ["두통의 감별진단", "신경학적 검사의 중요성"],
-      },
-      {
-        id: 3,
-        title: "호흡곤란을 호소하는 28세 여성 환자",
-        initialDiagnosis: "천식 악화",
-        finalDiagnosis: "폐색전증",
-        specialty: "호흡기내과",
-        severity: "높음",
-        age: 28,
-        gender: "여성",
-        date: "2024.03.08",
-        description: "젊은 여성에서 발생한 폐색전증 오진 사례",
-        symptoms: ["호흡곤란", "흉통", "기침"],
-        learningPoints: ["폐색전증 위험인자 평가", "D-dimer 검사의 활용"],
-      },
-    ]
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const size = 20; // 한 페이지에 20개
 
-    setTimeout(() => {
-      setCases(mockCases)
-      setFilteredCases(mockCases)
-      setIsLoading(false)
-    }, 1000)
-  }, [])
+        const result = await apiClient.getAllCases({
+          page: currentPage,
+          size: size,
+          query: searchQuery.trim(),
+          sort: sortBy,
+          ...filters   // specialty, severity, ageGroup, gender
+        });
+        console.log("API 응답 (result):", result);
 
-  // Filter and search logic
-  useEffect(() => {
-    let filtered = cases
-
-    // Apply search
-    if (searchQuery) {
-      filtered = filtered.filter(
-        (case_) =>
-          case_.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          case_.initialDiagnosis.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          case_.finalDiagnosis.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          case_.description.toLowerCase().includes(searchQuery.toLowerCase()),
-      )
-    }
-
-    // Apply filters
-    if (filters.specialty) {
-      filtered = filtered.filter((case_) => case_.specialty === filters.specialty)
-    }
-    if (filters.severity) {
-      filtered = filtered.filter((case_) => case_.severity === filters.severity)
-    }
-    if (filters.ageGroup) {
-      const ageRanges = {
-        child: [0, 12],
-        teen: [13, 19],
-        adult: [20, 64],
-        elderly: [65, 120],
+        setCasePage(result);
+      } catch (error) {
+        console.error("사례 데이터를 가져오는 데 실패했습니다:", error);
+      } finally {
+        setIsLoading(false);
       }
-      const [min, max] = ageRanges[filters.ageGroup] || [0, 120]
-      filtered = filtered.filter((case_) => case_.age >= min && case_.age <= max)
-    }
-    if (filters.gender) {
-      filtered = filtered.filter((case_) => case_.gender === filters.gender)
-    }
+    };
 
-    // Apply sorting
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "date":
-          return new Date(b.date) - new Date(a.date)
-        case "severity":
-          const severityOrder = { "매우 높음": 4, 높음: 3, 보통: 2, 낮음: 1 }
-          return severityOrder[b.severity] - severityOrder[a.severity]
-        case "age":
-          return b.age - a.age
-        default:
-          return 0
-      }
-    })
+    fetchData(); // 함수 실행
+  }, [currentPage, searchQuery, filters, sortBy]); // 모든 조건이 바뀔 때마다 재호출
 
-    setFilteredCases(filtered)
-  }, [cases, searchQuery, filters, sortBy])
+
+  // 🔽 [수정] 모든 핸들러가 페이지를 0으로 리셋하도록 변경
 
   const handleFilterChange = (newFilters) => {
-    setFilters(newFilters)
+    setFilters(newFilters);
+    setCurrentPage(0); // 필터 변경 시 0페이지부터 다시 검색
+  }
+
+  const handleSearchChange = (e) => {
+    setSearchQuery(e.target.value);
+    setCurrentPage(0); // 검색어 변경 시 0페이지부터
+  }
+
+  const handleSortChange = (newSortBy) => {
+    setSortBy(newSortBy);
+    setCurrentPage(0); // 정렬 변경 시 0페이지부터
   }
 
   const clearFilters = () => {
@@ -143,30 +88,40 @@ export default function CasesPage() {
       gender: "",
     })
     setSearchQuery("")
+    setSortBy("date") // 정렬도 초기화
+    setCurrentPage(0) // 0페이지로
   }
 
+  // 페이지 변경 핸들러
+  const handlePageChange = (newPage) => {
+    // 0 미만, 혹은 전체 페이지 수보다 크면 무시
+    if (casePage && newPage >= 0 && newPage < casePage.totalPages) {
+      setCurrentPage(newPage);
+      window.scrollTo(0, 0); // (선택) 페이지 변경 시 상단으로 스크롤
+    }
+  }
+
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-4">의료오진사례</h1>
-          <p className="text-muted-foreground mb-6">체계적으로 분류된 의료오진사례들을 탐색하고 학습하세요</p>
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-7xl mx-auto">
+          {/* Header (동일) ... */}
 
           {/* Search and Controls */}
           <div className="flex flex-col lg:flex-row gap-4 mb-6">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="사례 제목, 진단명, 증상으로 검색..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                  placeholder="사례 제목, 진단명, 증상으로 검색..."
+                  value={searchQuery}
+                  onChange={handleSearchChange} // 수정된 핸들러 연결
+                  className="pl-10"
               />
             </div>
 
             <div className="flex gap-2">
-              <Select value={sortBy} onValueChange={setSortBy}>
+              {/* 🔽 [수정] onValueChange에 수정된 핸들러 연결 */}
+              <Select value={sortBy} onValueChange={handleSortChange}>
                 <SelectTrigger className="w-[140px]">
                   <SortAsc className="mr-2 h-4 w-4" />
                   <SelectValue />
@@ -177,67 +132,142 @@ export default function CasesPage() {
                   <SelectItem value="age">연령순</SelectItem>
                 </SelectContent>
               </Select>
-
-              <div className="flex border rounded-md">
-                <Button
-                  variant={viewMode === "grid" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("grid")}
-                >
-                  <Grid className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant={viewMode === "list" ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setViewMode("list")}
-                >
-                  <List className="h-4 w-4" />
-                </Button>
-              </div>
+              {/* ... (ViewMode 버튼) ... */}
             </div>
           </div>
-        </div>
+          {/* ... (Grid/List 버튼) ... */}
 
-        <div className="grid lg:grid-cols-4 gap-8">
-          {/* Filters Sidebar */}
-          <div className="lg:col-span-1">
-            <CaseFilters filters={filters} onFilterChange={handleFilterChange} onClearFilters={clearFilters} />
-          </div>
+          <div className="grid lg:grid-cols-4 gap-8">
+            {/* Filters Sidebar (동일) */}
+            <div className="lg:col-span-1">
+              <CaseFilters filters={filters} onFilterChange={handleFilterChange} onClearFilters={clearFilters} />
+            </div>
 
-          {/* Main Content */}
-          <div className="lg:col-span-3">
-            {/* Results Summary */}
-            <div className="flex justify-between items-center mb-6">
-              <p className="text-sm text-muted-foreground">총 {filteredCases.length}건의 사례</p>
-              {(searchQuery || Object.values(filters).some((f) => f)) && (
-                <Button variant="outline" size="sm" onClick={clearFilters}>
-                  <Filter className="mr-2 h-4 w-4" />
-                  필터 초기화
-                </Button>
+            {/* Main Content */}
+            <div className="lg:col-span-3">
+              {/* Results Summary */}
+              <div className="flex justify-between items-center mb-6">
+                {/* 🔽 [수정] casePage.totalElements 사용 (null 체크 필수) */}
+                <p className="text-sm text-muted-foreground">
+                  총 {casePage ? casePage.totalElements : 0}건의 사례
+                </p>
+                {/* ... (필터 초기화 버튼) ... */}
+              </div>
+
+              {/* Cases Grid/List */}
+              {isLoading ? (
+                  <div className="text-center py-12">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                    <p className="text-muted-foreground">사례를 불러오는 중...</p>
+                  </div>
+                  // 🔽 [수정] casePage.content가 존재하는지(&&) 확인하는 로직 추가
+              ) : casePage && casePage.content && casePage.content.length > 0 ? (
+                  <CaseGrid cases={casePage.content} viewMode={viewMode} user={user}/> // 유저 정보도 넘김
+              ) : (
+                  <div className="text-center py-12">
+                    <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-medium mb-2">검색 결과가 없습니다</h3>
+                    <p className="text-muted-foreground mb-4">검색어나 필터 조건을 변경해보세요</p>
+                    <Button variant="outline" onClick={clearFilters}>
+                      필터 초기화
+                    </Button>
+                  </div>
               )}
-            </div>
 
-            {/* Cases Grid/List */}
-            {isLoading ? (
-              <div className="text-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">사례를 불러오는 중...</p>
-              </div>
-            ) : filteredCases.length > 0 ? (
-              <CaseGrid cases={filteredCases} viewMode={viewMode} />
-            ) : (
-              <div className="text-center py-12">
-                <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-medium mb-2">검색 결과가 없습니다</h3>
-                <p className="text-muted-foreground mb-4">검색어나 필터 조건을 변경해보세요</p>
-                <Button variant="outline" onClick={clearFilters}>
-                  필터 초기화
-                </Button>
-              </div>
-            )}
+              {/* ✨ [수정] 페이지네이션 UI (슬라이딩 윈도우 적용) */}
+              {casePage && casePage.totalPages > 1 && (
+                  <nav className="mt-8 flex justify-center">
+                    <ul className="flex items-center gap-2">
+                      {/* '이전' 버튼 (<) */}
+                      <li>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => handlePageChange(casePage.number - 1)}
+                            disabled={casePage.first}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                      </li>
+
+                      {/* === 🔽 [수정] 숫자 버튼 로직 === */}
+                      {(() => {
+                        // 1. 필요한 변수 정의
+                        const currentPage = casePage.number; // 현재 페이지 (0-indexed)
+                        const totalPages = casePage.totalPages;
+                        const maxButtonsToShow = 5; // 👈 한 번에 보여줄 최대 버튼 수 (홀수 권장)
+                        const halfWindow = Math.floor(maxButtonsToShow / 2);
+
+                        // 2. 윈도우의 시작(startPage)과 끝(endPage) 계산
+                        let startPage = Math.max(0, currentPage - halfWindow);
+                        let endPage = Math.min(totalPages - 1, startPage + maxButtonsToShow - 1);
+
+                        // 3. 끝 보정: endPage가 totalPages에 닿으면 startPage를 다시 계산
+                        startPage = Math.max(0, endPage - maxButtonsToShow + 1);
+
+                        // 4. 페이지 숫자 배열 생성
+                        const pageNumbers = [];
+                        for (let i = startPage; i <= endPage; i++) {
+                          pageNumbers.push(i);
+                        }
+
+                        // (선택) '...' 버튼 로직 (첫/마지막 페이지로 점프)
+                        // '...' (시작)
+                        if (startPage > 0) {
+                          if (startPage > 1) { // 1페이지와 2칸 이상 차이날 때
+                            pageNumbers.unshift(-1); // -1을 '...' 식별자로 사용
+                          }
+                          pageNumbers.unshift(0); // '1' 버튼 추가
+                        }
+
+                        // '...' (끝)
+                        if (endPage < totalPages - 1) {
+                          if (endPage < totalPages - 2) { // 마지막 페이지와 2칸 이상 차이날 때
+                            pageNumbers.push(-2); // -2를 '...' 식별자로 사용
+                          }
+                          pageNumbers.push(totalPages - 1); // 마지막 페이지 버튼 추가
+                        }
+
+                        // 5. 버튼 렌더링
+                        return pageNumbers.map((pageNumber, index) => (
+                            <li key={`${pageNumber}-${index}`}>
+                              {pageNumber === -1 || pageNumber === -2 ? (
+                                  // '...' 버튼
+                                  <span className="flex h-9 w-9 items-center justify-center">...</span>
+                              ) : (
+                                  // 실제 페이지 버튼
+                                  <Button
+                                      variant={pageNumber === currentPage ? "default" : "outline"}
+                                      size="icon"
+                                      onClick={() => handlePageChange(pageNumber)}
+                                      disabled={pageNumber === currentPage}
+                                  >
+                                    {pageNumber + 1}
+                                  </Button>
+                              )}
+                            </li>
+                        ));
+                      })()}
+                      {/* === 숫자 버튼 로직 끝 === */}
+
+                      {/* '다음' 버튼 (>) */}
+                      <li>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => handlePageChange(casePage.number + 1)}
+                            disabled={casePage.last}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    </ul>
+                  </nav>
+              )}
+
+            </div>
           </div>
         </div>
       </div>
-    </div>
   )
 }

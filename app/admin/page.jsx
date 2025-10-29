@@ -552,7 +552,7 @@ export default function AdminPage() {
                                             <CardContent className="space-y-4">
                                                 <div className="space-y-2">
                                                     <Label>사이트 제목</Label>
-                                                    <Input defaultValue="의료오진사례 아카이브"/>
+                                                    <Input defaultValue="의료오진사례 '오해'"/>
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label>관리자 이메일</Label>

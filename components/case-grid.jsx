@@ -1,5 +1,5 @@
 import { CaseCard } from "./case-card"
-// import { MedicalCase } from "@/lib/types"
+import { useUser } from "../context/usercontext";    // useUser 임포트
 
 // interface CaseGridProps {
 //   cases: MedicalCase[]
@@ -7,6 +7,8 @@ import { CaseCard } from "./case-card"
 // }
 
 export function CaseGrid({ cases, viewMode = "grid" }) {
+  const { user } = useUser(); // Context에서 user 정보 가져오기
+
   if (cases.length === 0) {
     return (
       <div className="text-center py-12">
@@ -17,9 +19,10 @@ export function CaseGrid({ cases, viewMode = "grid" }) {
 
   return (
     <div className={viewMode === "grid" ? "grid md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}>
-      {cases.map((case_) => (
-        <CaseCard key={case_.id} case={case_} viewMode={viewMode} />
-      ))}
+      {cases.map((case_) => {
+        // console.log("Data for one card:", case_);
+        return <CaseCard key={case_.id} case={case_} viewMode={viewMode} user={user}/>
+      })}
     </div>
   )
 }

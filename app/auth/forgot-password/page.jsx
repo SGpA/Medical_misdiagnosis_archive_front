@@ -10,6 +10,7 @@ import { Label } from "../../../components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card"
 import { Alert, AlertDescription } from "../../../components/ui/alert"
 import { Stethoscope, ArrowLeft } from "lucide-react"
+import apiClient from "/lib/api"
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("")
@@ -23,8 +24,7 @@ export default function ForgotPasswordPage() {
     setError("")
 
     try {
-      // API call to request password reset
-      // await ApiClient.requestPasswordReset(email)
+      await apiClient.resetPassword(email);
       setIsSubmitted(true)
     } catch (err) {
       setError("비밀번호 재설정 요청에 실패했습니다. 다시 시도해주세요.")

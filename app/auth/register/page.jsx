@@ -231,17 +231,17 @@ export default function RegisterPage() {
                             </div>
 
                             <div className="flex items-center space-x-2">
-                                <Checkbox id="terms" checked={agreedToTerms} onCheckedChange={setAgreedToTerms}/>
-                                <Label htmlFor="terms" className="text-sm">
-                                    <Link href="/terms" className="text-primary hover:underline">
-                                        이용약관
-                                    </Link>
-                                    과{" "}
-                                    <Link href="/privacy" className="text-primary hover:underline">
-                                        개인정보처리방침
-                                    </Link>
-                                    에 동의합니다
-                                </Label>
+                                {/*<Checkbox id="terms" checked={agreedToTerms} onCheckedChange={setAgreedToTerms}/>*/}
+                                {/*<Label htmlFor="terms" className="text-sm">*/}
+                                {/*    <Link href="/terms" className="text-primary hover:underline">*/}
+                                {/*        이용약관*/}
+                                {/*    </Link>*/}
+                                {/*    과{" "}*/}
+                                {/*    <Link href="/privacy" className="text-primary hover:underline">*/}
+                                {/*        개인정보처리방침*/}
+                                {/*    </Link>*/}
+                                {/*    에 동의합니다*/}
+                                {/*</Label>*/}
                             </div>
 
                             <Button type="submit" className="w-full" disabled={isLoading}>

@@ -1,30 +1,41 @@
 "use client"
 
-import {useState, useEffect} from "react"
+import {useState} from "react"
 import {useRouter} from "next/navigation"
 import Link from "next/link"
 import {Button} from "./ui/button"
 import {Input} from "./ui/input"
 import {
     NavigationMenu,
-    NavigationMenuContent,
+    // NavigationMenuContent,
     NavigationMenuItem,
     NavigationMenuLink,
     NavigationMenuList,
-    NavigationMenuTrigger,
+    // NavigationMenuTrigger,
 } from "./ui/navigation-menu"
 import {Search, Menu, X, Stethoscope} from "lucide-react"
 import apiClient from "../lib/api"
+import { useUser } from "../context/usercontext" // ✅ Context 추가
 
 export function Header() {
     const [isMenuOpen, setIsMenuOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const router = useRouter()
 
+    // 유저 정보 가져오는 코드
+    const { user, setUser } = useUser();
+    // console.log("Header user:", user);
+    // if (loading) return null;
+
     const handleSearch = (e) => {
         e.preventDefault()
+
+        const page = 0;
+        const size = 10;
+
         if (searchQuery.trim()) {
-            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
+            //router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
+            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}&page=${page}&size=${size}`)
             setSearchQuery("")
         }
     }
@@ -50,14 +61,12 @@ export function Header() {
         router.push("/my-page");
     };
 
-    // 유저 정보 가져오는 코드
-    const [user, setUser] = useState(null)
+    // 사례 검색 불러오는 코드
+    const handleCasesClick = (e) => {
+        e.preventDefault(); // 기본 Link 이동 막기
+        router.push("/search");
+    };
 
-    useEffect(() => {
-        apiClient.getProfile()
-            .then(data => setUser(data))
-            .catch(() => setUser(null))
-    }, [])
 
     // 로그아웃 버튼 클릭시
     const handleLogout = async () => {
@@ -82,33 +91,42 @@ export function Header() {
                     <NavigationMenu className="hidden md:flex">
                         <NavigationMenuList>
                             <NavigationMenuItem>
-                                <NavigationMenuTrigger>사례 검색</NavigationMenuTrigger>
-                                <NavigationMenuContent>
-                                    <div className="grid gap-3 p-6 w-[400px]">
-                                        <NavigationMenuLink asChild>
-                                            <Link
-                                                href="/cases"
-                                                className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                                            >
-                                                <div className="text-sm font-medium leading-none">전체 사례</div>
-                                                <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
-                                                    모든 의료오진사례를 검색하고 탐색하세요
-                                                </p>
-                                            </Link>
-                                        </NavigationMenuLink>
-                                        <NavigationMenuLink asChild>
-                                            <Link
-                                                href="/search"
-                                                className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                                            >
-                                                <div className="text-sm font-medium leading-none">고급 검색</div>
-                                                <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
-                                                    상세한 필터로 원하는 사례를 찾아보세요
-                                                </p>
-                                            </Link>
-                                        </NavigationMenuLink>
-                                    </div>
-                                </NavigationMenuContent>
+                                <NavigationMenuLink asChild>
+                                    <Link
+                                        href="/search"
+                                        // onClick={handleCasesClick}
+                                        className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50"
+                                    >
+                                    사례 검색
+                                    </Link>
+                                </NavigationMenuLink>
+                                {/*<NavigationMenuTrigger></NavigationMenuTrigger>*/}
+                                {/*<NavigationMenuContent>*/}
+                                {/*    <div className="grid gap-3 p-6 w-[400px]">*/}
+                                {/*        <NavigationMenuLink asChild>*/}
+                                {/*            <Link*/}
+                                {/*                href="/cases"*/}
+                                {/*                className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"*/}
+                                {/*            >*/}
+                                {/*                <div className="text-sm font-medium leading-none">전체 사례</div>*/}
+                                {/*                <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">*/}
+                                {/*                    모든 의료오진사례를 검색하고 탐색하세요*/}
+                                {/*                </p>*/}
+                                {/*            </Link>*/}
+                                {/*        </NavigationMenuLink>*/}
+                                {/*        /!*<NavigationMenuLink asChild>*!/*/}
+                                {/*        /!*    <Link*!/*/}
+                                {/*        /!*        href="/search"*!/*/}
+                                {/*        /!*        className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"*!/*/}
+                                {/*        /!*    >*!/*/}
+                                {/*        /!*        <div className="text-sm font-medium leading-none">고급 검색</div>*!/*/}
+                                {/*        /!*        <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">*!/*/}
+                                {/*        /!*            상세한 필터로 원하는 사례를 찾아보세요*!/*/}
+                                {/*        /!*        </p>*!/*/}
+                                {/*        /!*    </Link>*!/*/}
+                                {/*        /!*</NavigationMenuLink>*!/*/}
+                                {/*    </div>*/}
+                                {/*</NavigationMenuContent>*/}
                             </NavigationMenuItem>
 
                             <NavigationMenuItem>
@@ -130,7 +148,7 @@ export function Header() {
                         <form onSubmit={handleSearch} className="relative flex-1">
                             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground"/>
                             <Input
-                                placeholder="사례 검색..."
+                                placeholder="검색어를 입력하세요"
                                 className="pl-8"
                                 value={searchQuery}
                                 onChange={handleSearchInput}
@@ -138,16 +156,6 @@ export function Header() {
                             />
                         </form>
                     </div>
-
-                    {/* Auth Buttons */}
-                    {/*<div className="hidden md:flex items-center space-x-2">
-            <Button variant="ghost" asChild>
-              <Link href="/auth/login">로그인</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/auth/register">회원가입</Link>
-            </Button>
-          </div> */}
 
                     {/* 로그인 시 '로그아웃' 버튼과 '로그인 정보' 뜨게 함 */}
                     <div className="hidden md:flex items-center space-x-2">

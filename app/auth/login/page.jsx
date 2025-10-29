@@ -11,8 +11,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../..
 import { Alert, AlertDescription } from "../../../components/ui/alert"
 import { Stethoscope, Eye, EyeOff } from "lucide-react"
 import apiClient from "../../../lib/api"
+import { useUser } from "../../../context/usercontext"  // ✅ 추가
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
+  const { setUser } = useUser()  // ✅ UserContext에서 setUser 가져오기
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -20,6 +23,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
+  const router = useRouter();
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -27,14 +31,16 @@ export default function LoginPage() {
     setError("")
 
     try {
-      const response = await apiClient.login({ email: formData.email, password: formData.password })
-      // Handle successful login - store token and redirect
-      localStorage.setItem("auth_token", response.token)
-      window.location.href = "/cases"
-    } catch (err) {
-      setError("로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.")
+      const response = await apiClient.login({ email: formData.email, password: formData.password });
+      localStorage.setItem("auth_token", response.token);
+
+      const userProfile = await apiClient.getProfile();
+      setUser(userProfile); // Context 업데이트
+      router.replace("/search"); // 페이지 이동, push 대신 replace 사용해 로그인 창 안뜨게
+    } catch {
+      setError("로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
   }
 
