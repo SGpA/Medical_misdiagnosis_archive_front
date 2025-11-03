@@ -34,8 +34,9 @@ export function Footer() {
               <span className="text-lg font-bold">의료오진사례 아카이브</span>
             </Link>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              의료업계 종사자와 학생들을 위한 전문적인 의료오진사례 데이터베이스입니다. 정확한 진단 능력 향상과 환자
-              안전을 위한 학습 자료를 제공합니다.
+              의료업계 종사자, 대학생, 교수님들을 위한 의료 오진 사례 모음 데이터베이스입니다.<br/>
+              학습용으로 활용 가능합니다.<br/>
+              관리자 문의 : batsal1012@naver.com<br/>
             </p>
           </div>
 
@@ -95,7 +96,7 @@ export function Footer() {
         </div>
 
         <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; 2024 의료오진사례 아카이브. All rights reserved.</p>
+          <p>&copy; 2025 의료 오진 사례 '오해'. All rights reserved.</p>
         </div>
       </div>
     </footer>

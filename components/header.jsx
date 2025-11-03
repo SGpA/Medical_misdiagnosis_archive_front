@@ -100,33 +100,6 @@ export function Header() {
                                     사례 검색
                                     </Link>
                                 </NavigationMenuLink>
-                                {/*<NavigationMenuTrigger></NavigationMenuTrigger>*/}
-                                {/*<NavigationMenuContent>*/}
-                                {/*    <div className="grid gap-3 p-6 w-[400px]">*/}
-                                {/*        <NavigationMenuLink asChild>*/}
-                                {/*            <Link*/}
-                                {/*                href="/cases"*/}
-                                {/*                className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"*/}
-                                {/*            >*/}
-                                {/*                <div className="text-sm font-medium leading-none">전체 사례</div>*/}
-                                {/*                <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">*/}
-                                {/*                    모든 의료오진사례를 검색하고 탐색하세요*/}
-                                {/*                </p>*/}
-                                {/*            </Link>*/}
-                                {/*        </NavigationMenuLink>*/}
-                                {/*        /!*<NavigationMenuLink asChild>*!/*/}
-                                {/*        /!*    <Link*!/*/}
-                                {/*        /!*        href="/search"*!/*/}
-                                {/*        /!*        className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"*!/*/}
-                                {/*        /!*    >*!/*/}
-                                {/*        /!*        <div className="text-sm font-medium leading-none">고급 검색</div>*!/*/}
-                                {/*        /!*        <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">*!/*/}
-                                {/*        /!*            상세한 필터로 원하는 사례를 찾아보세요*!/*/}
-                                {/*        /!*        </p>*!/*/}
-                                {/*        /!*    </Link>*!/*/}
-                                {/*        /!*</NavigationMenuLink>*!/*/}
-                                {/*    </div>*/}
-                                {/*</NavigationMenuContent>*/}
                             </NavigationMenuItem>
 
                             <NavigationMenuItem>

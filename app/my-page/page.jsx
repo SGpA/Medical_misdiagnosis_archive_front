@@ -166,20 +166,7 @@ export default function MyPage() {
                                             <CardDescription>프로필 정보를 수정할 수 있습니다</CardDescription>
                                         </CardHeader>
                                         <CardContent className="space-y-6">
-                                            <div className="flex items-center gap-6">
-                                                {/*<Avatar className="h-20 w-20">*/}
-                                                {/*    <AvatarImage src={user.avatar || "/placeholder.svg"}/>*/}
-                                                {/*    <AvatarFallback*/}
-                                                {/*        className="text-lg">{user.name.charAt(0)}</AvatarFallback>*/}
-                                                {/*</Avatar>*/}
-                                                {/*<div>*/}
-                                                {/*    <Button variant="outline" size="sm">*/}
-                                                {/*        사진 변경*/}
-                                                {/*    </Button>*/}
-                                                {/*    <p className="text-sm text-muted-foreground mt-1">JPG, PNG 파일만 업로드*/}
-                                                {/*        가능합니다</p>*/}
-                                                {/*</div>*/}
-                                            </div>
+                                            <div className="flex items-center gap-6"></div>
 
                                             <div className="grid md:grid-cols-2 gap-4">
                                                 <div>
@@ -209,7 +196,7 @@ export default function MyPage() {
 
                                             <div className="grid md:grid-cols-2 gap-4">
                                                 <div>
-                                                    <Label htmlFor="specialty">전문분야</Label>
+                                                    <Label htmlFor="specialty">직업(또는 신분)</Label>
                                                     <Select
                                                         value={user.specialty}
                                                         onValueChange={(value) => setUser((prev) => ({
@@ -265,18 +252,18 @@ export default function MyPage() {
                                                 />
                                             </div>
 
-                                            <div>
-                                                <Label htmlFor="bio">자기소개</Label>
-                                                <Textarea
-                                                    id="bio"
-                                                    value={user.bio}
-                                                    onChange={(e) => setUser((prev) => ({
-                                                        ...prev,
-                                                        bio: e.target.value
-                                                    }))}
-                                                    rows={4}
-                                                />
-                                            </div>
+                                            {/*<div>*/}
+                                            {/*    <Label htmlFor="bio">자기소개</Label>*/}
+                                            {/*    <Textarea*/}
+                                            {/*        id="bio"*/}
+                                            {/*        value={user.bio}*/}
+                                            {/*        onChange={(e) => setUser((prev) => ({*/}
+                                            {/*            ...prev,*/}
+                                            {/*            bio: e.target.value*/}
+                                            {/*        }))}*/}
+                                            {/*        rows={4}*/}
+                                            {/*    />*/}
+                                            {/*</div>*/}
 
                                             <Button onClick={handleProfileUpdate}>프로필 저장</Button>
                                         </CardContent>
@@ -294,18 +281,10 @@ export default function MyPage() {
                                                 <Badge variant="secondary">{bookmarkedCases.length}건</Badge>
                                             </div>
                                             <div className="flex justify-between items-center">
-                                                <span className="text-sm">검색 기록</span>
-                                                <Badge variant="secondary">{searchHistory.length}건</Badge>
-                                            </div>
-                                            <div className="flex justify-between items-center">
                                                 <span className="text-sm">가입일</span>
                                                 <span
                                                     className="text-sm text-muted-foreground">{user.createdAt?.slice(0, 10)}</span>
                                             </div>
-                                            {/*<div className="flex justify-between items-center">
-                                                <span className="text-sm">마지막 접속</span>
-                                                <span className="text-sm text-muted-foreground">오늘</span>
-                                            </div>*/}
                                         </CardContent>
                                     </Card>
                                 </div>
@@ -377,65 +356,6 @@ export default function MyPage() {
                                 </CardContent>
                             </Card>
                         </TabsContent>
-
-                        {/* History Tab */}
-                        {/*<TabsContent value="history" className="mt-6">*/}
-                        {/*    <Card>*/}
-                        {/*        <CardHeader>*/}
-                        {/*            <div className="flex justify-between items-center">*/}
-                        {/*                <div>*/}
-                        {/*                    <CardTitle className="flex items-center gap-2">*/}
-                        {/*                        <Clock className="h-5 w-5"/>*/}
-                        {/*                        검색 기록*/}
-                        {/*                    </CardTitle>*/}
-                        {/*                    <CardDescription>최근 검색한 키워드들을 확인하세요</CardDescription>*/}
-                        {/*                </div>*/}
-                        {/*                {searchHistory.length > 0 && (*/}
-                        {/*                    <Button variant="outline" size="sm" onClick={clearSearchHistory}>*/}
-                        {/*                        <Trash2 className="mr-2 h-4 w-4"/>*/}
-                        {/*                        전체 삭제*/}
-                        {/*                    </Button>*/}
-                        {/*                )}*/}
-                        {/*            </div>*/}
-                        {/*        </CardHeader>*/}
-                        {/*        <CardContent>*/}
-                        {/*            {searchHistory.length > 0 ? (*/}
-                        {/*                <div className="space-y-4">*/}
-                        {/*                    {searchHistory.map((item, index) => (*/}
-                        {/*                        <div key={index}*/}
-                        {/*                             className="flex items-center justify-between p-4 border rounded-lg">*/}
-                        {/*                            <div>*/}
-                        {/*                                <p className="font-medium">{item.query}</p>*/}
-                        {/*                                <p className="text-sm text-muted-foreground">*/}
-                        {/*                                    {item.date} • {item.results}건의 결과*/}
-                        {/*                                </p>*/}
-                        {/*                            </div>*/}
-                        {/*                            <div className="flex gap-2">*/}
-                        {/*                                <Button variant="ghost" size="sm" asChild>*/}
-                        {/*                                    <a href={`/search?q=${encodeURIComponent(item.query)}`}>*/}
-                        {/*                                        <Eye className="h-4 w-4"/>*/}
-                        {/*                                    </a>*/}
-                        {/*                                </Button>*/}
-                        {/*                                <Button variant="ghost" size="sm">*/}
-                        {/*                                    <Trash2 className="h-4 w-4"/>*/}
-                        {/*                                </Button>*/}
-                        {/*                            </div>*/}
-                        {/*                        </div>*/}
-                        {/*                    ))}*/}
-                        {/*                </div>*/}
-                        {/*            ) : (*/}
-                        {/*                <div className="text-center py-12">*/}
-                        {/*                    <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4"/>*/}
-                        {/*                    <h3 className="text-lg font-medium mb-2">검색 기록이 없습니다</h3>*/}
-                        {/*                    <p className="text-muted-foreground mb-4">사례를 검색하면 여기에 기록이 남습니다</p>*/}
-                        {/*                    <Button variant="outline" asChild>*/}
-                        {/*                        <a href="/search">검색하기</a>*/}
-                        {/*                    </Button>*/}
-                        {/*                </div>*/}
-                        {/*            )}*/}
-                        {/*        </CardContent>*/}
-                        {/*    </Card>*/}
-                        {/*</TabsContent>*/}
 
                         {/* Settings Tab */}
                         <TabsContent value="settings" className="mt-6">

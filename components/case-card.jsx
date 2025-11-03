@@ -25,17 +25,16 @@ const severityLabels = {
 export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
   const isListView = viewMode === "list"
 
-  const symptoms = medicalCase?.symptoms || []
   const title = medicalCase?.title || "제목 없음"
   const description = medicalCase?.description || "설명 없음"
   const specialty = medicalCase?.specialty || "전문과목 미정"
   const severity = medicalCase?.severity || "low"
-  const initialDiagnosis = medicalCase?.initialDiagnosis || "초기 진단 없음"
-  const correctDiagnosis = medicalCase?.correctDiagnosis || "정확한 진단 없음"
-  const ageGroup = medicalCase?.ageGroup || "연령대 미정"
-  const gender = medicalCase?.gender || "성별 미정"
-  const createdAt = medicalCase?.createdAt || new Date()
   const id = medicalCase?.id || "unknown"
+
+  // 작성자, 관련 질병/키워드, 등록일
+  const authors = medicalCase?.authors || "작성자 미상"
+  const keywords = medicalCase?.tags ?? []
+  const pubDate = medicalCase?.pubDate || '날짜 미상'
 
   const [isBookmarked, setIsBookmarked] = useState(medicalCase?.bookmarked || false)
 
@@ -54,18 +53,14 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
 
     try {
       if (previousState) {
-        // 3-A. 삭제 로직 실행
         await apiClient.removeBookmark(id);
-        // 4-A. 성공 토스트 (삭제)
         toast({
           variant: "default",
           title: "북마크 삭제 완료",
           description: "사례가 목록에서 제거되었습니다.",
         });
       } else {
-        // 3-B. 추가 로직 실행
         await apiClient.addBookmark(id);
-        // 4-B. 성공 토스트 (추가)
         toast({
           variant: "default",
           title: "북마크 저장 완료",
@@ -118,47 +113,38 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
 
         <CardContent className={cn(isListView && "flex-1")}>
           <div className="space-y-3">
-            {/* Diagnosis Info */}
-            <div className="space-y-1">
-              <div className="text-sm">
-                <span className="text-muted-foreground">초기 진단:</span>{" "}
-                <span className="text-red-600">{initialDiagnosis}</span>
-              </div>
-              <div className="text-sm">
-                <span className="text-muted-foreground">정확한 진단:</span>{" "}
-                <span className="text-green-600">{correctDiagnosis}</span>
-              </div>
-            </div>
 
-            {/* Symptoms */}
-            <div>
-              <div className="text-sm text-muted-foreground mb-1">주요 증상</div>
+            {/* 관련 키워드 */}
+            <div className="mt-4">
+              <div className="text-sm text-muted-foreground mb-1">관련 키워드</div>
               <div className="flex flex-wrap gap-1">
-                {symptoms.slice(0, 3).map((symptom, index) => (
-                  <Badge key={`${symptom}-${index}`} variant="secondary" className="text-xs">
-                    {symptom}
-                  </Badge>
+                {keywords.slice(0, 3).map((keyword, index) => (
+                    <Badge key={`keyword-${index}`} variant="secondary" className="text-xs">
+                      {keyword}
+                    </Badge>
                 ))}
-                {symptoms.length > 3 && (
-                  <Badge variant="secondary" className="text-xs">
-                    +{symptoms.length - 3}
-                  </Badge>
+                {keywords.length > 3 && (
+                    <Badge variant="secondary" className="text-xs">
+                      +{keywords.length - 3}
+                    </Badge>
                 )}
               </div>
             </div>
 
             {/* Meta Info */}
-            <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
+            <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t mt-4">
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1">
+
+                {/* 1. 작성자 표시 (User 아이콘) */}
+                <div className="flex items-center gap-1 max-w-[150px] truncate">
                   <User className="w-3 h-3" />
-                  {ageGroup} {gender === "male" ? "남성" : gender === "female" ? "여성" : gender}
+                  {authors}
                 </div>
+
+                {/* 2. 발행일 표시 (Calendar 아이콘) */}
                 <div className="flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
-                  {createdAt instanceof Date
-                    ? createdAt.toLocaleDateString("ko-KR")
-                    : new Date(createdAt).toLocaleDateString("ko-KR")}
+                  {pubDate} {/* ⭐️ pubDate 문자열 그대로 사용 */}
                 </div>
               </div>
               <Link href={`/cases/${id}`}>

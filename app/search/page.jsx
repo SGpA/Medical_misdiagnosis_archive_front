@@ -189,8 +189,6 @@ export default function SearchPage() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                {/* Severity, Age Group, Gender 필터도 동일한 방식으로 onValueChange 연결 */}
-                                {/* ... (생략) ... */}
                             </CardContent>
                         </Card>
 
@@ -237,10 +235,10 @@ export default function SearchPage() {
                     {/* ⭐️ Main Content (Tabs UI + 새 로직 적용) */}
                     <div className="lg:col-span-3">
                         <Tabs defaultValue="results" className="w-full">
-                            <TabsList className="grid w-full grid-cols-2">
+                            <TabsList className="grid w-full grid-cols-1">
                                 <TabsTrigger value="results">검색 결과</TabsTrigger>
                                 {/*<TabsTrigger value="suggestions">검색 도움말</TabsTrigger>*/}
-                                <TabsTrigger value="trending">인기 검색어</TabsTrigger>
+                                {/*<TabsTrigger value="trending">인기 검색어</TabsTrigger>*/}
                             </TabsList>
 
                             {/* 1. "검색 결과" 탭 */}

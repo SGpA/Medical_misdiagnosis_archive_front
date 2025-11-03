@@ -117,16 +117,17 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-6 text-center space-y-2">
-              <Link href="/auth/forgot-password" className="text-sm text-muted-foreground hover:text-foreground">
-                비밀번호를 잊으셨나요?
+            <div className="flex flex-row justify-center items-center gap-2 mt-4">
+              <Link href="/auth/forgot-password" className="text-black text-sm hover:underline">
+                비밀번호 찾기
               </Link>
-              <div className="text-sm text-muted-foreground">
-                계정이 없으신가요?{" "}
-                <Link href="/auth/register" className="text-primary hover:underline">
+              <span className="text-muted-foreground">|</span>
+              {/*<div className="text-sm text-muted-foreground">*/}
+                {/*계정이 없으신가요?{" "}*/}
+                <Link href="/auth/register" className="text-black text-sm hover:underline">
                   회원가입
                 </Link>
-              </div>
+              {/*</div>*/}
             </div>
           </CardContent>
         </Card>

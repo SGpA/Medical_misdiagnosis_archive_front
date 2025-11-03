@@ -25,34 +25,21 @@ import {
     Search,
     Filter,
 } from "lucide-react"
+import {useToast} from '/hooks/use-toast'
+import {Pagination, PaginationContent, PaginationItem, PaginationPrevious, PaginationLink, PaginationNext, PaginationEllipsis } from '../../components/ui/pagination'
 import apiClient from "../../lib/api"
-// import type { User, MedicalCase } from "@/lib/types"
+import {useRouter} from "next/navigation";
 
-const mockCases = [
-    {
-        id: "1",
-        title: "급성 심근경색으로 오진된 위식도역류질환",
-        description: "45세 남성 환자가 흉통을 호소하여 응급실에 내원...",
-        symptoms: ["흉통", "호흡곤란", "소화불량"],
-        initialDiagnosis: "급성 심근경색",
-        correctDiagnosis: "위식도역류질환",
-        specialty: "응급의학과",
-        severity: "medium",
-        ageGroup: "40-50세",
-        gender: "male",
-        keywords: ["흉통", "심전도", "위식도역류"],
-        learningPoints: [],
-        references: [],
-        createdAt: new Date("2024-01-15"),
-        updatedAt: new Date("2024-01-15"),
-        createdBy: "admin",
-    },
-]
+
 
 export default function AdminPage() {
 
     // 유저 목록 불러오기
     const [users, setUsers] = useState([])
+    const { toast } = useToast();
+    const [isModalOpen, setIsModalOpen] = useState(false); // 수정 모달의 열림/닫힘 상태
+    const [editingCase, setEditingCase] = useState(null);   // 현재 수정 중인 사례 데이터
+    const router = useRouter();
 
     useEffect(() => {
         const fetchUsers = async () => {
@@ -78,6 +65,7 @@ export default function AdminPage() {
 
     const [cases, setCases] = useState([])
     const [currentPage, setCurrentPage] = useState(1); // 현재 페이지 상태
+    const [totalPages, setTotalPages] = useState(1);   // ⭐️ 총 페이지 수
     const [isLoadingMore, setIsLoadingMore] = useState(false); // '더 보기' 로딩 상태
     const [hasMore, setHasMore] = useState(true); // 더 불러올 데이터가 있는지 여부
     const [selectedUser, setSelectedUser] = useState(null)
@@ -116,26 +104,81 @@ export default function AdminPage() {
         }
     }
 
-    const handleDeleteCase = async (caseId) => {
-        if (confirm("정말로 이 사례를 삭제하시겠습니까?")) {
-            setCases(cases.filter((case_) => case_.id !== caseId))
-            setMessage("사례가 삭제되었습니다.")
+
+    // 사례 업데이트 및 삭제
+    const handleUpdateCase = (caseId) => {
+
+        // 1. ID에 해당하는 사례 데이터를 현재 목록(state)에서 찾습니다. (이 로직은 유지)
+        const caseToEdit = cases.find(c => c.id === caseId);
+
+        if (caseToEdit) {
+            router.push(`/admin/cases/${caseId}/modify`);
+
+        } else {
+            console.error("수정할 사례 ID를 찾을 수 없습니다:", caseId);
+            // 🚨 토스트 알림으로 사용자에게 즉시 피드백
+            toast({
+                variant: "destructive",
+                title: "오류",
+                description: `ID ${caseId}를 가진 사례를 찾을 수 없습니다.`,
+            });
         }
     }
 
-    const handleUpdateUserRole = async (userId, newRole) => {
-        setUsers(users.map((user) => (user.id === userId ? {...user, role: newRole, updatedAt: new Date()} : user)))
-        setMessage("사용자 권한이 업데이트되었습니다.")
+    const handleDeleteCase = async (caseId) => {
+        if (confirm("정말로 이 사례를 삭제하시겠습니까?")) {
+            try {
+                await apiClient.deleteCase(caseId);
+                setCases(cases.filter((case_) => case_.id !== caseId));
+
+                setMessage("사례가 삭제되었습니다.");
+
+                // 5. 메시지 자동 제거 (선택 사항)
+                setTimeout(() => setMessage(''), 3000);
+
+            } catch (error) {
+                console.error("사례 삭제 실패:", error);
+                setMessage("사례 삭제에 실패했습니다.");
+                setTimeout(() => setMessage(''), 3000);
+            }
+        }
     }
 
-    // const handleDataExport = async () => {
-    //     setIsLoading(true)
-    //     // Simulate export process
-    //     setTimeout(() => {
-    //         setMessage("데이터 내보내기가 완료되었습니다.")
-    //         setIsLoading(false)
-    //     }, 2000)
-    // }
+    // 유저 권한 업데이트
+    const handleUpdateUserRole = async (userId, newRole) => {
+        const previousUsers = users; // 롤백을 위해 이전 상태 저장
+
+        // 1. ⭐️ UI를 즉시 업데이트하여 반응성을 높임 (Optimistic Update)
+        setUsers(users.map((user) => (user.id === userId ? {...user, role: newRole, updatedAt: new Date()} : user)))
+        setMessage(`사용자 권한이 ${newRole}로 업데이트되는 중...`)
+
+        try {
+            // 2. ⭐️ API 호출: 새 역할과 사용자 ID를 전송
+            // 🚨 백엔드에 PATCH /api/admin/users/{userId}/role 엔드포인트가 필요합니다.
+            await apiClient.updateUserRole(userId, newRole);
+            const successMessage = `사용자 권한이 ${newRole}로 성공적으로 업데이트되었습니다.`;
+            setMessage(successMessage);
+
+            toast({
+                variant: "default", // 기본 또는 "success" (있는 경우)
+                title: "권한 업데이트 성공",
+                description: successMessage,
+            });
+        } catch (error) {
+            console.error("사용자 권한 업데이트 실패:", error);
+
+            // 4. 롤백: API 실패 시 이전 상태로 되돌림
+            setUsers(previousUsers);
+            const detailedError = error.message || "알 수 없는 서버 오류";
+            const errorMessage = `오류: 권한 업데이트에 실패했습니다. (${detailedError})`;
+
+            toast({
+                variant: "destructive", // 빨간색 스타일 (오류)
+                title: "권한 업데이트 실패",
+                description: errorMessage,
+            });
+        }
+    }
 
     // API 통해 오진 사례 가져옴
     const handleDataImport = async () => {
@@ -152,64 +195,68 @@ export default function AdminPage() {
 
     // '새로고침' 버튼 통해 사례 불러오기
     useEffect(() => {
-        fetchCases(1, true)
-    }, [])
+        // API 호출 시 page 인자를 사용하지 않으므로, fetchCases()로 호출합니다.
+        fetchCases();
+    }, [currentPage]);
 
+    // 사례 불러오는 페이지
     const fetchCases = async (page, isInitialLoad = false) => {
+        const limit = 30;
+        setIsLoading(true);
 
-        // 이미 마지막 페이지라면 함수를 실행하지 않음
-        if (!hasMore && !isInitialLoad) return;
-
-        // if (isInitialLoad) setIsLoading(true);
-        // else setIsLoadingMore(true);
-        //
-        // if (page === 1) setIsLoading(true, isInitialLoad = false); // 전체 로딩
-        // else setIsLoadingMore(true); // 더 보기 로딩
-
-        if (isInitialLoad) {
-            setIsLoading(true); // 초기 로딩일 때만 전체 로딩 표시
-        } else {
-            setIsLoadingMore(true); // '더 보기'일 때는 버튼 로딩 표시
-        }
-
+        // ⭐️ API 호출 시 현재 페이지와 고정된 limit(30)을 사용합니다.
         try {
-            setIsLoading(true)
-            const response = await apiClient.getAdminCases(`?page=${page}&limit=20`)
-            console.log(response) // <- 이거 찍어서 실제 구조 확인
+            // limit을 30으로 설정하고, 현재 페이지를 전송합니다.
+            // const response = await apiClient.getAdminCases(`?page=${currentPage}&limit=30`);
+            const response = await apiClient.getAdminCases(currentPage, limit);
+            console.log(response);
 
-            const { cases, totalPages } = response; // 구조 분해로 추출
-            // const data = Array.isArray(response) ? response : response.data
+            // API 응답 구조: { cases: [...], totalPages: N }
+            const { cases, totalPages } = response;
 
             const mappedCases = cases.map((c) => ({
                 id: c.id,
                 title: c.title,
-                specialty: c.specialty || "-", // API에 없으면 기본값
+                specialty: c.specialty || "-",
                 severity: c.severity || "-",
                 createdAt: c.createdAt ? new Date(c.createdAt) : null,
                 author: c.author || "-",
-            }))
-            console.log(cases.map(c => c._id))
+            }));
 
-            // ✅ 핵심: 첫 로딩이 아닐 경우, 기존 데이터 뒤에 새 데이터를 이어 붙입니다.
-            setCases(prevCases => isInitialLoad ? mappedCases : [...prevCases, ...mappedCases]);
+            // ⭐️ 핵심: 기존 데이터를 덮어씁니다 (무한 스크롤 아님)
+            setCases(mappedCases);
 
-            // 마지막 페이지인지 확인하여 '더 보기' 버튼 표시 여부 결정
-            if (page >= totalPages) {
-                setHasMore(false);
-            }
+            // ⭐️ 총 페이지 수를 업데이트합니다.
+            setTotalPages(totalPages);
+
         } catch (error) {
-            console.error("오진 사례 불러오기 실패:", error)
+            console.error("오진 사례 불러오기 실패:", error);
         } finally {
-            if (isInitialLoad) setIsLoading(false);
-            else setIsLoadingMore(false);
+            setIsLoading(false);
+            // 무한 스크롤 관련 isLoadingMore, setHasMore 로직은 제거합니다.
         }
     }
 
-    const handleLoadMore = () => {
-        const nextPage = currentPage + 1;
-        setCurrentPage(nextPage);
-        fetchCases(nextPage);
-    };
+    // const handleLoadMore = () => {
+    //     const nextPage = currentPage + 1;
+    //     setCurrentPage(nextPage);
+    //     fetchCases(nextPage);
+    // };
+
+    const maxButtonsToShow = 5; // ⭐️ 한 번에 보여줄 최대 버튼 개수 (현재 페이지 포함)
+    let startPage = Math.max(1, currentPage - Math.floor(maxButtonsToShow / 2));
+    let endPage = Math.min(totalPages, startPage + maxButtonsToShow - 1);
+
+// 끝 지점이 총 페이지 수보다 작을 경우, 시작 지점을 다시 조정하여 5개를 확보
+    if (endPage - startPage < maxButtonsToShow - 1) {
+        startPage = Math.max(1, endPage - maxButtonsToShow + 1);
+    }
+
+// 렌더링할 페이지 번호 배열 생성
+    const pageNumbers = [];
+    for (let i = startPage; i <= endPage; i++) {
+        pageNumbers.push(i);
+    }
 
     return (
         <AuthProvider>
@@ -240,7 +287,7 @@ export default function AdminPage() {
                                     </CardHeader>
                                     <CardContent>
                                         <div className="text-2xl font-bold">{users.length}</div>
-                                        <p className="text-xs text-muted-foreground">+2 from last month</p>
+                                        <p className="text-xs text-muted-foreground">가입된 전체 사용자 수</p>
                                     </CardContent>
                                 </Card>
 
@@ -250,8 +297,8 @@ export default function AdminPage() {
                                         <FileText className="h-4 w-4 text-muted-foreground"/>
                                     </CardHeader>
                                     <CardContent>
-                                        <div className="text-2xl font-bold">{cases.length}</div>
-                                        <p className="text-xs text-muted-foreground">+5 from last month</p>
+                                        <div className="text-2xl font-bold">2000+</div>
+                                        <p className="text-xs text-muted-foreground">등록된 전체 사례 수</p>
                                     </CardContent>
                                 </Card>
 
@@ -263,7 +310,7 @@ export default function AdminPage() {
                                     <CardContent>
                                         <div
                                             className="text-2xl font-bold">{users.filter((u) => u.role === "USER").length}</div>
-                                        <p className="text-xs text-muted-foreground">85% of total users</p>
+                                        <p className="text-xs text-muted-foreground">사용자 수</p>
                                     </CardContent>
                                 </Card>
 
@@ -275,7 +322,7 @@ export default function AdminPage() {
                                     <CardContent>
                                         <div
                                             className="text-2xl font-bold">{users.filter((u) => u.role === "ADMIN").length}</div>
-                                        <p className="text-xs text-muted-foreground">System administrators</p>
+                                        <p className="text-xs text-muted-foreground">관리자 수</p>
                                     </CardContent>
                                 </Card>
                             </div>
@@ -333,7 +380,7 @@ export default function AdminPage() {
                                                             <TableHead>소속기관</TableHead>
                                                             <TableHead>권한</TableHead>
                                                             <TableHead>가입일</TableHead>
-                                                            <TableHead>작업</TableHead>
+                                                            <TableHead>관리</TableHead>
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
@@ -361,9 +408,7 @@ export default function AdminPage() {
                                                                 <TableCell>{user.createdAt.toLocaleDateString("ko-KR")}</TableCell>
                                                                 <TableCell>
                                                                     <div className="flex items-center gap-2">
-                                                                        <Button variant="ghost" size="icon">
-                                                                            <Edit className="h-4 w-4"/>
-                                                                        </Button>
+                                                                        {/* 윺저 삭제 버튼 */}
                                                                         <Button
                                                                             variant="ghost"
                                                                             size="icon"
@@ -390,10 +435,9 @@ export default function AdminPage() {
                                             <div className="flex items-center justify-between">
                                                 <div>
                                                     <CardTitle>사례 관리</CardTitle>
-                                                    <CardDescription>의료오진사례를 추가, 수정, 삭제할 수 있습니다</CardDescription>
+                                                    <CardDescription>의료오진사례를 수정, 삭제할 수 있습니다</CardDescription>
                                                 </div>
                                                 <Button onClick={fetchCases}>
-                                                    <Plus className="h-4 w-4 mr-2"/>
                                                     새로 고침
                                                 </Button>
                                             </div>
@@ -422,45 +466,39 @@ export default function AdminPage() {
                                                     <TableHeader>
                                                         <TableRow>
                                                             <TableHead>제목</TableHead>
-                                                            <TableHead>전문분야</TableHead>
-                                                            <TableHead>심각도</TableHead>
+                                                            {/*<TableHead>전문분야</TableHead>*/}
+                                                            {/*<TableHead>심각도</TableHead>*/}
                                                             <TableHead>등록일</TableHead>
-                                                            <TableHead>작성자</TableHead>
-                                                            <TableHead>작업</TableHead>
+                                                            <TableHead>등록자</TableHead>
+                                                            <TableHead>수정 및 제거</TableHead>
                                                         </TableRow>
                                                     </TableHeader>
+
+
+                                                    {/* 사례 관리 창 정보 목록 */}
                                                     <TableBody>
                                                         {filteredCases.map((case_) => (
                                                             <TableRow key={case_.id}>
                                                                 <TableCell
                                                                     className="font-medium max-w-xs truncate">{case_.title}</TableCell>
-                                                                <TableCell>{case_.specialty}</TableCell>
-                                                                <TableCell>
-                                                                    <Badge
-                                                                        variant={
-                                                                            case_.severity === "critical"
-                                                                                ? "destructive"
-                                                                                : case_.severity === "high"
-                                                                                    ? "default"
-                                                                                    : "secondary"
-                                                                        }
-                                                                    >
-                                                                        {case_.severity === "low"
-                                                                            ? "낮음"
-                                                                            : case_.severity === "medium"
-                                                                                ? "보통"
-                                                                                : case_.severity === "high"
-                                                                                    ? "높음"
-                                                                                    : "심각"}
-                                                                    </Badge>
-                                                                </TableCell>
+
+                                                                {/* 등록일 */}
                                                                 <TableCell>{case_.createdAt ? case_.createdAt.toLocaleDateString("ko-KR") : '-'}</TableCell>
-                                                                <TableCell>{case_.createdBy}</TableCell>
+
+                                                                {/* 등록자 */}
+                                                                <TableCell>admin</TableCell>
+                                                                
+                                                                {/* 사례 수정 및 제거*/}
                                                                 <TableCell>
                                                                     <div className="flex items-center gap-2">
-                                                                        <Button variant="ghost" size="icon">
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            onClick={() => handleUpdateCase(case_.id)}
+                                                                        >
                                                                             <Edit className="h-4 w-4"/>
                                                                         </Button>
+
                                                                         <Button
                                                                             variant="ghost"
                                                                             size="icon"
@@ -477,17 +515,79 @@ export default function AdminPage() {
                                                 </Table>
                                             </div>
                                         </CardContent>
-                                        <div className="text-center mt-8">
-                                            {/* 더 불러올 데이터가 있을 때만 버튼을 보여줍니다. */}
-                                            {hasMore && (
-                                                <Button onClick={handleLoadMore} disabled={isLoadingMore}>
-                                                    {isLoadingMore ? "불러오는 중..." : "더 보기"}
-                                                </Button>
-                                            )}
-                                            {!hasMore && cases.length > 0 && (
-                                                <p className="text-muted-foreground">모든 사례를 불러왔습니다.</p>
-                                            )}
+                                        <div className="flex justify-center mt-6">
+                                            {/* Pagination 컴포넌트를 사용하고 핸들러를 연결합니다. */}
+                                            <Pagination>
+                                                <PaginationContent>
+                                                    {/* 이전 페이지 버튼 */}
+                                                    <PaginationItem>
+                                                        <PaginationPrevious
+                                                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                                            disabled={currentPage === 1}
+                                                        />
+                                                    </PaginationItem>
+
+                                                    {startPage > 1 && (
+                                                        <PaginationItem>
+                                                            <PaginationLink onClick={() => setCurrentPage(1)} isActive={currentPage === 1}>
+                                                                1
+                                                            </PaginationLink>
+                                                        </PaginationItem>
+                                                    )}
+                                                    {startPage > 2 && (
+                                                        <PaginationItem>
+                                                            <PaginationEllipsis />
+                                                        </PaginationItem>
+                                                    )}
+                                                    {/* ⭐️ 계산된 페이지 번호 목록 */}
+                                                    {pageNumbers.map(pageNumber => (
+                                                        <PaginationItem key={pageNumber}>
+                                                            <PaginationLink
+                                                                onClick={() => setCurrentPage(pageNumber)}
+                                                                isActive={currentPage === pageNumber}
+                                                            >
+                                                                {pageNumber}
+                                                            </PaginationLink>
+                                                        </PaginationItem>
+                                                    ))}
+
+                                                    {endPage < totalPages - 1 && (
+                                                        <PaginationItem>
+                                                            <PaginationEllipsis />
+                                                        </PaginationItem>
+                                                    )}
+                                                    {endPage < totalPages && (
+                                                        <PaginationItem>
+                                                            <PaginationLink
+                                                                onClick={() => setCurrentPage(totalPages)}
+                                                                isActive={currentPage === totalPages}
+                                                            >
+                                                                {totalPages}
+                                                            </PaginationLink>
+                                                        </PaginationItem>
+                                                    )}
+
+                                                    {/* 다음 페이지 버튼 */}
+                                                    <PaginationItem>
+                                                        <PaginationNext
+                                                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                                            disabled={currentPage === totalPages}
+                                                        />
+                                                    </PaginationItem>
+                                                </PaginationContent>
+                                            </Pagination>
                                         </div>
+                                        {/*<div className="text-center mt-8">*/}
+                                            {/* 더 불러올 데이터가 있을 때만 버튼을 보여줍니다. */}
+                                            {/*{hasMore && (*/}
+                                            {/*    <Button onClick={handleLoadMore} disabled={isLoadingMore}>*/}
+                                            {/*        {isLoadingMore ? "불러오는 중..." : "더 보기"}*/}
+                                            {/*    </Button>*/}
+                                            {/*)}*/}
+                                            {/*{!hasMore && cases.length > 0 && (*/}
+                                            {/*    <p className="text-muted-foreground">모든 사례를 불러왔습니다.</p>*/}
+                                            {/*)}*/}
+                                        {/*</div>*/}
                                     </Card>
                                 </TabsContent>
 
@@ -497,24 +597,24 @@ export default function AdminPage() {
                                         <Card>
                                             <CardHeader>
                                                 <CardTitle>사례 업데이트</CardTitle>
-                                                <CardDescription>외부 API를 통한 데이터 동기화 및 백업</CardDescription>
+                                                <CardDescription>외부 API를 통한 데이터 동기화</CardDescription>
                                             </CardHeader>
                                             <CardContent className="space-y-4">
-                                                <div className="grid md:grid-cols-2 gap-4">
+                                                <div className="grid md:grid-cols-1 gap-4">
                                                     <Button onClick={handleDataImport} disabled={isLoading}
                                                             className="h-20 flex-col gap-2">
                                                         <Download className="h-6 w-6"/>
                                                         {isLoading ? "가져오는 중..." : "데이터 가져오기"}
                                                     </Button>
-                                                    <Button
-                                                        onClick={handleDataImport}
-                                                        disabled={isLoading}
-                                                        variant="outline"
-                                                        className="h-20 flex-col gap-2 bg-transparent"
-                                                    >
-                                                        <Upload className="h-6 w-6"/>
-                                                        {isLoading ? "가져오는 중..." : "데이터 가져오기"}
-                                                    </Button>
+                                                    {/*<Button*/}
+                                                    {/*    onClick={handleDataImport}*/}
+                                                    {/*    disabled={isLoading}*/}
+                                                    {/*    variant="outline"*/}
+                                                    {/*    className="h-20 flex-col gap-2 bg-transparent"*/}
+                                                    {/*>*/}
+                                                    {/*    <Upload className="h-6 w-6"/>*/}
+                                                    {/*    {isLoading ? "가져오는 중..." : "데이터 가져오기"}*/}
+                                                    {/*</Button>*/}
                                                 </div>
                                             </CardContent>
                                         </Card>
