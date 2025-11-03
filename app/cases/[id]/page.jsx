@@ -3,33 +3,15 @@
 import {useState, useEffect} from "react"
 import {useParams} from "next/navigation"
 import Link from "next/link"
-import {Header} from "../../../components/header"
-import {Footer} from "../../../components/footer"
 import {CaseDetailContent} from "../../../components/case-detail-content"
-import {RelatedCases} from "../../../components/related-cases"
-import {toast, useToast} from "../../../hooks/use-toast"
+import {useToast} from "../../../hooks/use-toast"
 import {Button} from "../../../components/ui/button"
 import {Badge} from "../../../components/ui/badge"
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "../../../components/ui/card"
 import {Separator} from "../../../components/ui/separator"
-import {ArrowLeft, Bookmark, Share2, AlertTriangle, Calendar, User, Building} from "lucide-react"
+import {ArrowLeft, Bookmark, Share2, AlertTriangle, Calendar, User, Building, CheckCircle} from "lucide-react"
 import apiClient from "../../../lib/api";
 import { useUser } from "../../../context/usercontext"
-// import { MedicalCase } from "/lib/types"
-
-const severityColors = {
-    low: "bg-green-100 text-green-800 border-green-200",
-    medium: "bg-yellow-100 text-yellow-800 border-yellow-200",
-    high: "bg-orange-100 text-orange-800 border-orange-200",
-    critical: "bg-red-100 text-red-800 border-red-200",
-}
-
-const severityLabels = {
-    low: "낮음",
-    medium: "보통",
-    high: "높음",
-    critical: "심각",
-}
 
 export default function CaseDetailPage() {
     const { toast } = useToast();
@@ -40,13 +22,24 @@ export default function CaseDetailPage() {
     const [isLoading, setIsLoading] = useState(true)
     const title = case_?.title || "제목 없음";
     const description = case_?.description || "설명 없음";
-    const specialty = case_?.specialty || "전문분야 미정";
-    const severity = case_?.severity || "low";
     const summary = case_?.summary || "요약 정보가 없습니다.";
     const authors = case_?.authors || "작성자 미상";
     const pubDate = case_?.pubDate || '날짜 미상';
-    const keywords = case_?.tags ?? []; // ⬅️ CaseCard에서 symptoms를 keywords로 사용했음
-    const { user } = useUser() // 로그인 유저 정보
+    const keywords = case_?.tags ?? [];
+    const { user } = useUser()
+
+    const initialDiagnosis = case_?.initialDiagnosis || "정보 없음";
+    const correctDiagnosis = case_?.correctDiagnosis || "정보 없음";
+
+    useEffect(() => {
+        // ⭐️ API 호출 로직으로 교체
+        if (!id) {
+            setIsLoading(false);
+            return;
+        }
+        fetchCaseDetail();
+
+    }, [id])
 
     const fetchCaseDetail = async () => {
         setIsLoading(true);
@@ -65,15 +58,7 @@ export default function CaseDetailPage() {
         }
     }
 
-    useEffect(() => {
-        // ⭐️ API 호출 로직으로 교체
-        if (!id) {
-            setIsLoading(false);
-            return;
-        }
-        fetchCaseDetail();
 
-    }, [id])
 
     const handleBookmark = async () => {
         if (!user) {
@@ -206,9 +191,39 @@ export default function CaseDetailPage() {
                             </CardHeader>
                         </Card>
 
+
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <AlertTriangle className="h-5 w-5 text-orange-500" />
+                                    진단 비교
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    <div className="p-4 border border-red-200 bg-red-50 rounded-lg">
+                                        <h4 className="font-medium text-red-800 mb-2 flex items-center gap-2">
+                                            <AlertTriangle className="h-4 w-4" />
+                                            초기 진단 (오진)
+                                        </h4>
+                                        <p className="text-red-700">{initialDiagnosis}</p>
+                                    </div>
+                                    <div className="p-4 border border-green-200 bg-green-50 rounded-lg">
+                                        <h4 className="font-medium text-green-800 mb-2 flex items-center gap-2">
+                                            <CheckCircle className="h-4 w-4" />
+                                            정확한 진단
+                                        </h4>
+                                        <p className="text-green-700">{correctDiagnosis}</p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
                         {/* Case Details */}
                         <CaseDetailContent case={case_}/>
                     </div>
+
 
                     {/* Sidebar */}
                     <div className="space-y-6">

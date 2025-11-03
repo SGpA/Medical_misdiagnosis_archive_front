@@ -7,7 +7,8 @@ import {Toaster} from "../components/ui/toaster"
 import {ErrorBoundary} from "../components/error-boundary"
 import {UserProvider} from "../context/usercontext"
 import { Toaster as CustomToaster } from "../components/ui/toaster" // ⬅️ Toaster 컴포넌트 (이름 변경)
-import { ToastProvider } from "../components/ui/toast"             // ⬅️ ToastProvider 컴포넌트
+import { ToastProvider } from "../components/ui/toast"
+import {ChatbotButton} from "../components/ChatbotButton";             // ⬅️ ToastProvider 컴포넌트
 
 const inter = Inter({subsets: ["latin"]})
 
@@ -37,6 +38,8 @@ export default function RootLayout({children}) {
                     <ToastProvider>
                         <CustomToaster/> {/* ⬅️ CustomToaster 사용 */}
                     </ToastProvider>
+
+                    <ChatbotButton />
                 </UserProvider>
             </ErrorBoundary>
         </ThemeProvider>

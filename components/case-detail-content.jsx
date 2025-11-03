@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card"
 import { AlertTriangle, CheckCircle, BookOpen, ExternalLink } from "lucide-react"
+import {useState} from "react";
 
 export function CaseDetailContent({ case: medicalCase }) {
 
@@ -10,34 +11,6 @@ export function CaseDetailContent({ case: medicalCase }) {
 
   return (
     <div className="space-y-6">
-      {/* Diagnosis Comparison */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-orange-500" />
-            진단 비교
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="p-4 border border-red-200 bg-red-50 rounded-lg">
-              <h4 className="font-medium text-red-800 mb-2 flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4" />
-                초기 진단 (오진)
-              </h4>
-              <p className="text-red-700">{medicalCase.initialDiagnosis}</p>
-            </div>
-            <div className="p-4 border border-green-200 bg-green-50 rounded-lg">
-              <h4 className="font-medium text-green-800 mb-2 flex items-center gap-2">
-                <CheckCircle className="h-4 w-4" />
-                정확한 진단
-              </h4>
-              <p className="text-green-700">{medicalCase.correctDiagnosis}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* 참고 문헌 */}
       <Card>
         <CardHeader>

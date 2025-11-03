@@ -32,8 +32,6 @@ export default function CaseAdminEditPage() {
   const router = useRouter()
   const caseId = params.id;
 
-
-
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
 
