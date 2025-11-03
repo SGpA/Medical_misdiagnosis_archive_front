@@ -16,15 +16,29 @@ import { ArrowLeft, Edit, Save, Trash2, Calendar, User, Building } from "lucide-
 import apiClient from "../../../../../lib/api";
 
 export default function CaseAdminEditPage() {
+  const [originalCase, setOriginalCase] = useState(null)
+  const [editData, setEditData] = useState(null)
+
+  const case_ = editData;
+  const title = case_?.title || "";
+  const description = case_?.description || "";
+  const specialty = case_?.specialty || "";
+  const severity = case_?.severity || "low";
+  const authors = case_?.authors || "";
+  const pubDate = case_?.pubDate || '';
+  const summary = case_?.summary || "";
+
   const params = useParams()
   const router = useRouter()
   const caseId = params.id;
 
-  const [originalCase, setOriginalCase] = useState(null)
-  const [editData, setEditData] = useState(null)
+
 
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+
+  const initialDiagnosis = case_?.initialDiagnosis || ""; // 초기 진단
+  const correctDiagnosis = case_?.correctDiagnosis || ""; // 정확한 진단
 
   // --- ⬇️ 데이터 로딩 useEffect ⬇️ ---
   useEffect(() => {
@@ -88,15 +102,7 @@ export default function CaseAdminEditPage() {
     );
   }
 
-  // ⭐️ CaseCard와 통일된 필드 변수 재사용 (읽기 전용이 아닌, 초기값 제공용)
-  const case_ = editData;
-  const title = case_?.title || "";
-  const description = case_?.description || "";
-  const specialty = case_?.specialty || "";
-  const severity = case_?.severity || "low";
-  const authors = case_?.authors || "";
-  const pubDate = case_?.pubDate || '';
-  const summary = case_?.summary || "";
+
 
 
   // --- ⬇️ JSX (UI) 렌더링 ⬇️ ---
@@ -203,6 +209,44 @@ export default function CaseAdminEditPage() {
 
                   {/* ⭐️ 기타 필드 (severity, keywords 등)도 이 방식으로 구현 가능 */}
 
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Edit className="h-5 w-5"/>
+                    진단 정보 수정
+                  </CardTitle>
+                  <CardDescription>환자의 초기 오진과 최종 진단명을 입력하세요.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+
+                    {/* 2-1. 초기 진단 (오진) 입력 */}
+                    <div>
+                      <Label htmlFor="initialDiagnosis">초기 진단 (오진)</Label>
+                      <Input
+                          id="initialDiagnosis"
+                          value={initialDiagnosis}
+                          onChange={(e) => handleInputChange('initialDiagnosis', e.target.value)}
+                          className="border-red-400"
+                          placeholder="예: 급성 위염"
+                      />
+                    </div>
+
+                    {/* 2-2. 정확한 진단 입력 */}
+                    <div>
+                      <Label htmlFor="correctDiagnosis">정확한 진단</Label>
+                      <Input
+                          id="correctDiagnosis"
+                          value={correctDiagnosis}
+                          onChange={(e) => handleInputChange('correctDiagnosis', e.target.value)}
+                          className="border-green-400"
+                          placeholder="예: 급성 심근경색"
+                      />
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>

@@ -7,12 +7,14 @@ import {Header} from "../../../components/header"
 import {Footer} from "../../../components/footer"
 import {CaseDetailContent} from "../../../components/case-detail-content"
 import {RelatedCases} from "../../../components/related-cases"
+import {toast, useToast} from "../../../hooks/use-toast"
 import {Button} from "../../../components/ui/button"
 import {Badge} from "../../../components/ui/badge"
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "../../../components/ui/card"
 import {Separator} from "../../../components/ui/separator"
 import {ArrowLeft, Bookmark, Share2, AlertTriangle, Calendar, User, Building} from "lucide-react"
 import apiClient from "../../../lib/api";
+import { useUser } from "../../../context/usercontext"
 // import { MedicalCase } from "/lib/types"
 
 const severityColors = {
@@ -30,6 +32,7 @@ const severityLabels = {
 }
 
 export default function CaseDetailPage() {
+    const { toast } = useToast();
     const params = useParams()
     const id = params.id;
     const [case_, setCase] = useState(null)
@@ -43,6 +46,7 @@ export default function CaseDetailPage() {
     const authors = case_?.authors || "작성자 미상";
     const pubDate = case_?.pubDate || '날짜 미상';
     const keywords = case_?.tags ?? []; // ⬅️ CaseCard에서 symptoms를 keywords로 사용했음
+    const { user } = useUser() // 로그인 유저 정보
 
     const fetchCaseDetail = async () => {
         setIsLoading(true);
@@ -71,9 +75,49 @@ export default function CaseDetailPage() {
 
     }, [id])
 
-    const handleBookmark = () => {
-        setIsBookmarked(!isBookmarked)
-        // API call to add/remove bookmark
+    const handleBookmark = async () => {
+        if (!user) {
+            toast({
+                variant: "destructive",
+                title: "로그인",
+                description: "로그인 필요", // ⬅️ 이 토스트는 실행됩니다.
+            });
+            return
+        }
+
+        const previousState = isBookmarked;
+        setIsBookmarked(!previousState); // ⬅️ UI는 즉시 바뀜
+
+        try {
+            if (previousState) {
+                await apiClient.removeBookmark(id);
+                toast({
+                    variant: "default",
+                    title: "북마크 삭제 완료",
+                    description: "사례가 목록에서 제거되었습니다.",
+                });
+            } else {
+                await apiClient.addBookmark(id);
+                toast({
+                    variant: "default",
+                    title: "북마크 저장 완료",
+                    description: "사례가 북마크 목록에 추가되었습니다.",
+                });
+            }
+
+            // 5. API 실패 시 처리
+        } catch (error) {
+            console.error("북마크 처리 오류:", error);
+            // 5-A. UI 상태를 원래대로 되돌림 (롤백)
+            setIsBookmarked(previousState);
+
+            // 5-B. 에러 토스트 (백엔드 메시지 사용)
+            toast({
+                variant: "destructive",
+                title: "오류 발생",
+                description: error.message || "북마크 처리 중 서버 오류가 발생했습니다.",
+            });
+        }
     }
 
     const handleShare = () => {
@@ -88,6 +132,7 @@ export default function CaseDetailPage() {
             alert("링크가 클립보드에 복사되었습니다.")
         }
     }
+
 
     if (isLoading) {
         return (
@@ -159,17 +204,6 @@ export default function CaseDetailPage() {
                                 {/* ⭐️ description 변수 사용 */}
                                 <CardDescription className="text-base leading-relaxed">{description}</CardDescription>
                             </CardHeader>
-
-
-
-
-                            <CardContent>
-                                <div className="p-4 rounded-lg border">
-                                    <h4 className="font-semibold text-lg mb-2">사례 요약</h4>
-                                    <p className="text-foreground text-base whitespace-pre-wrap">{summary}</p>
-                                </div>
-                            </CardContent>
-
                         </Card>
 
                         {/* Case Details */}
@@ -189,17 +223,15 @@ export default function CaseDetailPage() {
                                 <div className="flex items-center gap-2 text-sm">
                                     <User className="h-4 w-4 text-muted-foreground"/>
                                     <span className="text-muted-foreground">저자:</span>
-                                    <span>
-                    {authors}
-                  </span>
+                                    <span>{authors}</span>
                                 </div>
 
                                 {/* ⭐️ 전문분야 정보 */}
-                                <div className="flex items-center gap-2 text-sm">
-                                    <Building className="h-4 w-4 text-muted-foreground"/>
-                                    <span className="text-muted-foreground">전문분야:</span>
-                                    <span>{specialty}</span>
-                                </div>
+                                {/*<div className="flex items-center gap-2 text-sm">*/}
+                                {/*    <Building className="h-4 w-4 text-muted-foreground"/>*/}
+                                {/*    <span className="text-muted-foreground">전문분야:</span>*/}
+                                {/*    <span>{specialty}</span>*/}
+                                {/*</div>*/}
 
                                 {/* ⭐️ 발행일 정보 */}
                                 <div className="flex items-center gap-2 text-sm">
@@ -220,6 +252,16 @@ export default function CaseDetailPage() {
                                         ))}
                                     </div>
                                 </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader className="border-b pb-4"> {/* ⭐️ 제목과 내용을 분리 */}
+                                <CardTitle className="text-lg">사례 요약</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4 pt-4">
+                                <p className="text-foreground text-base whitespace-pre-wrap">{summary}</p>
+
                             </CardContent>
                         </Card>
                     </div>

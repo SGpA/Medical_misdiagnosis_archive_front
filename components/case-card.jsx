@@ -119,7 +119,7 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
               <div className="text-sm text-muted-foreground mb-1">관련 키워드</div>
               <div className="flex flex-wrap gap-1">
                 {keywords.slice(0, 3).map((keyword, index) => (
-                    <Badge key={`keyword-${index}`} variant="secondary" className="text-xs">
+                    <Badge key={`keyword-${index}`} variant="secondary" className="text-xs text-white">
                       {keyword}
                     </Badge>
                 ))}

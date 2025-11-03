@@ -27,15 +27,30 @@ export default function SearchPage() {
 
     const [sortBy, setSortBy] = useState("date")     // 정렬 기준
     const [isLoading, setIsLoading] = useState(true) // 첫 로드 시 true
-    const [filters, setFilters] = useState({         // 고급 필터
-        specialty: "",
-        severity: "",
-        ageGroup: "",
-        gender: "",
-        dateRange: "", // (SearchPage UI에 있던 필터)
-    })
+    const [filters, setFilters] = useState({
+        tagFilters: [],
+    });
+    const [availableTags, setAvailableTags] = useState([]); // ⬅️ DB에서 가져온 모든 고유 태그 목록
+    const [isTagsLoading, setIsTagsLoading] = useState(true);
+
     const [searchHistory, setSearchHistory] = useState([]) // 검색 기록
     const { user } = useUser() // 로그인 유저 정보
+
+    useEffect(() => {
+        const loadTags = async () => {
+            setIsTagsLoading(true);
+            try {
+                const tags = await apiClient.getAllUniqueTags();
+                setAvailableTags(tags || []);
+            } catch (error) {
+                console.error("고유 태그 로딩 실패:", error);
+                setAvailableTags([]);
+            } finally {
+                setIsTagsLoading(false);
+            }
+        };
+        loadTags();
+    }, []);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -164,31 +179,49 @@ export default function SearchPage() {
                                     <Filter className="h-5 w-5"/>
                                     검색 필터
                                 </CardTitle>
-                                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                                    필터 초기화
-                                </Button>
+
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 {/* Specialty Filter */}
                                 <div>
-                                    <Label className="text-sm font-medium mb-3 block">전문분야</Label>
-                                    <Select
-                                        value={filters.specialty}
-                                        onValueChange={(value) => handleFilterChange("specialty", value)}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="전문분야 선택"/>
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="internal">내과</SelectItem>
-                                            <SelectItem value="surgery">외과</SelectItem>
-                                            <SelectItem value="pediatrics">소아과</SelectItem>
-                                            <SelectItem value="neurology">신경과</SelectItem>
-                                            <SelectItem value="cardiology">심장내과</SelectItem>
-                                            <SelectItem value="emergency">응급의학과</SelectItem>
-                                        </SelectContent>
-                                    </Select>
+                                    <div>
+                                        <Label className="text-sm font-medium mb-3 block">관련 키워드 (다중 선택)</Label>
+                                        <div className="space-y-2 p-3 border rounded-md max-h-48 overflow-y-auto">
+
+                                            {isTagsLoading ? (
+                                                <p className="text-muted-foreground text-xs text-center">태그 목록 로드 중...</p>
+                                            ) : availableTags.length > 0 ? (
+                                                availableTags.map((tag) => (
+                                                    <div key={tag} className="flex items-center space-x-2">
+                                                        <input // ⭐️ 표준 Input/Checkbox 태그 사용
+                                                            type="checkbox"
+                                                            id={`tag-${tag}`}
+                                                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                                            // ⬇️⬇️⬇️ ⭐️ 1. 체크 상태 안전 확보 ⭐️ ⬇️⬇️⬇️
+                                                            checked={filters.tagFilters?.includes(tag)}
+                                                            onChange={(e) => {
+                                                                // ⬇️⬇️⬇️ ⭐️ 2. 배열 업데이트 로직 수정 (오류 지점) ⭐️ ⬇️⬇️⬇️
+                                                                // 💡 prev.filter를 읽기 전에 filters.tagFilters가 배열인지 확인
+                                                                const currentTags = filters.tagFilters ?? []; // ⬅️ 안전하게 빈 배열 할당
+
+                                                                handleFilterChange('tagFilters', e.target.checked
+                                                                    ? [...currentTags, tag] // ✅ 스프레드 연산자 사용
+                                                                    : currentTags.filter(t => t !== tag)
+                                                                );
+                                                            }}
+                                                        />
+                                                        <Label htmlFor={`tag-${tag}`} className="text-sm cursor-pointer">{tag}</Label>
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <p className="text-muted-foreground text-xs text-center">사용 가능한 태그가 없습니다.</p>
+                                            )}
+                                        </div>
+                                    </div>
                                 </div>
+                                <Button variant="ghost" size="sm" onClick={clearFilters}>
+                                    필터 초기화
+                                </Button>
                             </CardContent>
                         </Card>
 

@@ -12,7 +12,11 @@ import { ToastProvider } from "../components/ui/toast"             // ⬅️ Toa
 const inter = Inter({subsets: ["latin"]})
 
 export const metadata = {
-    title: "의료오진사례 '오해'",
+    icons: {
+        icon: '/images/favicon-32x32.png',
+    },
+
+    title: "의료오진사례",
     description: "의료 전문가와 학생들을 위한 오진사례 학습 플랫폼",
     generator: 'v0.app'
 }

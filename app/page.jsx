@@ -67,6 +67,7 @@ export default async function HomePage() {
                                         <CardHeader>
                                             <CardTitle className="text-lg line-clamp-2 h-14">{c.title}</CardTitle>
                                         </CardHeader>
+
                                         <CardContent className="flex flex-col flex-1 p-6">
                                             <div className="flex flex-wrap gap-1 mb-4"> {/* ⭐️ mb-4로 간격 추가 */}
                                                 {(c.tags ?? []).slice(0, 3).map((keyword, index) => (

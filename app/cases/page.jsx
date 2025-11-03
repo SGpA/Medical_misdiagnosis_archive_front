@@ -160,7 +160,6 @@ export default function CasesPage() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">사례를 불러오는 중...</p>
                   </div>
-                  // 🔽 [수정] casePage.content가 존재하는지(&&) 확인하는 로직 추가
               ) : casePage && casePage.content && casePage.content.length > 0 ? (
                   <CaseGrid cases={casePage.content} viewMode={viewMode} user={user}/> // 유저 정보도 넘김
               ) : (
