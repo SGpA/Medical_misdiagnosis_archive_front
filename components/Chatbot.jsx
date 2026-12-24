@@ -8,14 +8,12 @@ import { Card, CardHeader, CardContent, CardTitle, CardDescription } from './ui/
 import apiClient from '../lib/api';
 import { Send, Bot } from 'lucide-react'; // 아이콘 추가
 
-export function Chatbot({ messages = [], setMessages }) { // ✅ messages 기본값 할당 (안전)
+export function Chatbot({ messages = [], setMessages }) {
     const [prompt, setPrompt] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    // ⬇️⬇️⬇️ ⭐️ 1. 스크롤 관리를 위한 Ref 추가 ⭐️ ⬇️⬇️⬇️
     const messagesEndRef = useRef(null);
 
-    // ⬇️⬇️⬇️ ⭐️ 2. 메시지 추가 시 스크롤 이동 함수 ⭐️ ⬇️⬇️⬇️
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };

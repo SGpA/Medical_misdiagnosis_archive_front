@@ -5,12 +5,24 @@ import {Badge} from "/components/ui/badge"
 import {Search, BookOpen, Users, TrendingUp, Shield, Clock} from "lucide-react"
 import {SearchBox} from '../components/ui/search-box';
 
+// ✅ [수정] 백엔드 주소 하드코딩(localhost:8080) 제거 → 환경 변수 사용
+//   이 함수는 브라우저가 아니라 Next 서버(배포 시 Vercel)에서 실행되고, 빌드할 때도 한 번 호출됨.
+//   - BACKEND_API_URL: 서버 전용 주소 (NEXT_PUBLIC_API_URL 이 "/api" 처럼 상대 경로일 때 필요)
+//   - 백엔드가 꺼져 있어도 빌드·화면이 깨지지 않도록 실패하면 빈 목록 (60초 뒤 다시 시도)
+const SERVER_API_URL =
+    process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api"
+
 async function getLatestCases() {
-    const res = await fetch(`http://localhost:8080/api/search/latest`, {
-        next: {revalidate: 60},
-    });
-    if (!res.ok) throw new Error("Failed to fetch cases");
-    return res.json();
+    try {
+        const res = await fetch(`${SERVER_API_URL}/search/latest`, {
+            next: {revalidate: 60},
+        });
+        if (!res.ok) return [];
+        return await res.json();
+    } catch (e) {
+        console.error("최근 사례를 불러오지 못했습니다:", e?.message);
+        return [];
+    }
 }
 
 export default async function HomePage() {

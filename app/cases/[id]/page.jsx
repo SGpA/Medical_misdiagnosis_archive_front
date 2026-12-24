@@ -1,7 +1,7 @@
 "use client"
 
 import {useState, useEffect} from "react"
-import {useParams} from "next/navigation"
+import {useParams, useRouter} from "next/navigation" // ✅ [추가] useRouter (글쓰기 이동용)
 import Link from "next/link"
 import {CaseDetailContent} from "../../../components/case-detail-content"
 import {useToast} from "../../../hooks/use-toast"
@@ -9,13 +9,14 @@ import {Button} from "../../../components/ui/button"
 import {Badge} from "../../../components/ui/badge"
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "../../../components/ui/card"
 import {Separator} from "../../../components/ui/separator"
-import {ArrowLeft, Bookmark, Share2, AlertTriangle, Calendar, User, Building, CheckCircle} from "lucide-react"
+import {ArrowLeft, Bookmark, Share2, AlertTriangle, Calendar, User, Building, CheckCircle, PenSquare} from "lucide-react"
 import apiClient from "../../../lib/api";
 import { useUser } from "../../../context/usercontext"
 
 export default function CaseDetailPage() {
     const { toast } = useToast();
     const params = useParams()
+    const router = useRouter() // ✅ [추가]
     const id = params.id;
     const [case_, setCase] = useState(null)
     const [isBookmarked, setIsBookmarked] = useState(false)
@@ -32,7 +33,7 @@ export default function CaseDetailPage() {
     const correctDiagnosis = case_?.correctDiagnosis || "정보 없음";
 
     useEffect(() => {
-        // ⭐️ API 호출 로직으로 교체
+        // API 호출 로직으로 교체
         if (!id) {
             setIsLoading(false);
             return;
@@ -65,13 +66,13 @@ export default function CaseDetailPage() {
             toast({
                 variant: "destructive",
                 title: "로그인",
-                description: "로그인 필요", // ⬅️ 이 토스트는 실행됩니다.
+                description: "로그인 필요", 
             });
             return
         }
 
         const previousState = isBookmarked;
-        setIsBookmarked(!previousState); // ⬅️ UI는 즉시 바뀜
+        setIsBookmarked(!previousState); 
 
         try {
             if (previousState) {
@@ -103,6 +104,20 @@ export default function CaseDetailPage() {
                 description: error.message || "북마크 처리 중 서버 오류가 발생했습니다.",
             });
         }
+    }
+
+    // ✅ [추가] 커뮤니티에 이 사례를 첨부해서 글쓰기 (로그인 필요)
+    const handleWritePost = () => {
+        if (!user) {
+            toast({
+                variant: "destructive",
+                title: "로그인",
+                description: "글을 쓰려면 로그인이 필요합니다.",
+            });
+            router.push("/auth/login")
+            return
+        }
+        router.push(`/community/new?caseId=${id}`)
     }
 
     const handleShare = () => {
@@ -169,14 +184,20 @@ export default function CaseDetailPage() {
                         {/* Case Header */}
                         <Card>
                             <CardHeader>
-                                <div className="flex items-start justify-between gap-4">
-                                    <div className="flex-1">
-                                        {/* ⭐️ title 변수 사용 */}
+                                {/* ✅ [수정] 버튼이 늘어나서 모바일에서는 제목 아래로 내려가도록 (sm 이상은 기존처럼 오른쪽) */}
+                                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                    <div className="flex-1 min-w-0">
+                                        {/* title 변수 사용 */}
                                         <CardTitle className="text-2xl mb-3 text-balance">{title}</CardTitle>
                                         <div className="flex flex-wrap gap-2 mb-4">
                                         </div>
                                     </div>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 shrink-0">
+                                        {/* ✅ [추가] 이 사례가 첨부된 상태로 커뮤니티 글쓰기 열기 */}
+                                        <Button variant="outline" onClick={handleWritePost}>
+                                            <PenSquare className="h-4 w-4 mr-1"/>
+                                            이 사례로 글쓰기
+                                        </Button>
                                         <Button variant="outline" size="icon" onClick={handleBookmark}>
                                             <Bookmark className={`h-4 w-4 ${isBookmarked ? "fill-current" : ""}`}/>
                                         </Button>
@@ -186,7 +207,7 @@ export default function CaseDetailPage() {
                                     </div>
                                 </div>
 
-                                {/* ⭐️ description 변수 사용 */}
+                                {/* description 변수 사용 */}
                                 <CardDescription className="text-base leading-relaxed">{description}</CardDescription>
                             </CardHeader>
                         </Card>
@@ -241,14 +262,14 @@ export default function CaseDetailPage() {
                                     <span>{authors}</span>
                                 </div>
 
-                                {/* ⭐️ 전문분야 정보 */}
+                                {/* 전문분야 정보 */}
                                 {/*<div className="flex items-center gap-2 text-sm">*/}
                                 {/*    <Building className="h-4 w-4 text-muted-foreground"/>*/}
                                 {/*    <span className="text-muted-foreground">전문분야:</span>*/}
                                 {/*    <span>{specialty}</span>*/}
                                 {/*</div>*/}
 
-                                {/* ⭐️ 발행일 정보 */}
+                                {/* 발행일 정보 */}
                                 <div className="flex items-center gap-2 text-sm">
                                     <Calendar className="h-4 w-4 text-muted-foreground"/>
                                     <span className="text-muted-foreground">발행일:</span>
@@ -271,7 +292,7 @@ export default function CaseDetailPage() {
                         </Card>
 
                         <Card>
-                            <CardHeader className="border-b pb-4"> {/* ⭐️ 제목과 내용을 분리 */}
+                            <CardHeader className="border-b pb-4"> {/* 제목과 내용을 분리 */}
                                 <CardTitle className="text-lg">사례 요약</CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-4 pt-4">

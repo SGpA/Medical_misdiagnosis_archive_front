@@ -29,6 +29,8 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
   const description = medicalCase?.description || "설명 없음"
   const specialty = medicalCase?.specialty || "전문과목 미정"
   const severity = medicalCase?.severity || "low"
+  // ✅ [참고] '자세히 보기' / 제목 클릭 시 "사례를 찾을 수 없습니다" 오류의 원인은 프론트가 아니라 백엔드였음.
+  //    CaseController.getCaseById 의 @PathVariable 이름 누락으로 GET /api/cases/{id} 가 500(로그인)/401(비로그인) 을 반환 → 수정 완료.
   const id = medicalCase?.id || "unknown"
 
   // 작성자, 관련 질병/키워드, 등록일
@@ -43,13 +45,13 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
       toast({
         variant: "destructive",
         title: "로그인",
-        description: "로그인 필요", // ⬅️ 이 토스트는 실행됩니다.
+        description: "로그인 필요", 
       });
       return
     }
 
     const previousState = isBookmarked;
-    setIsBookmarked(!previousState); // ⬅️ UI는 즉시 바뀜
+    setIsBookmarked(!previousState);
 
     try {
       if (previousState) {
@@ -132,26 +134,32 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
             </div>
 
             {/* Meta Info */}
-            <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t mt-4">
-              <div className="flex items-center gap-4">
+            {/* ✅ [수정] 레이아웃 변경
+                - 기존: [작성자 · 날짜] ............ [자세히 보기]  (한 줄)
+                - 변경: 1줄  [작성자]
+                        2줄  [날짜] ............ [자세히 보기]
+                  작성자와 날짜는 왼쪽 정렬, '자세히 보기'는 날짜와 같은 줄 오른쪽에 배치 */}
+            <div className="text-xs text-muted-foreground pt-2 border-t mt-4 space-y-1">
 
-                {/* 1. 작성자 표시 (User 아이콘) */}
-                <div className="flex items-center gap-1 max-w-[150px] truncate">
-                  <User className="w-3 h-3" />
-                  {authors}
-                </div>
-
-                {/* 2. 발행일 표시 (Calendar 아이콘) */}
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
-                  {pubDate} {/* ⭐️ pubDate 문자열 그대로 사용 */}
-                </div>
+              {/* 1줄: 작성자 표시 (User 아이콘) - 길면 말줄임 처리 */}
+              <div className="flex items-center gap-1 min-w-0">
+                <User className="w-3 h-3 shrink-0" />
+                <span className="truncate">{authors}</span>
               </div>
-              <Link href={`/cases/${id}`}>
-                <Button variant="ghost" size="sm">
-                  자세히 보기
+
+              {/* 2줄: 발행일(왼쪽) + 자세히 보기(오른쪽) */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-3 h-3 shrink-0" />
+                  {pubDate} {/* pubDate 문자열 그대로 사용 */}
+                </div>
+
+                {/* ✅ [수정] <Link> 안에 <Button>(button 태그)을 넣으면 a 안에 button 이 중첩되는 잘못된 HTML 이 되므로
+                    Button 의 asChild 로 Link 자체를 버튼 스타일로 렌더링 */}
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href={`/cases/${id}`}>자세히 보기</Link>
                 </Button>
-              </Link>
+              </div>
             </div>
           </div>
         </CardContent>

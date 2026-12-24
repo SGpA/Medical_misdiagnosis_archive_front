@@ -37,22 +37,32 @@ export default function SearchPage() {
     const { user } = useUser() // 로그인 유저 정보
 
     useEffect(() => {
+        // ✅ [수정] 검색 API 중복 호출 문제 - effect 정리(cleanup) 추가
+        //    개발 모드(React StrictMode)는 effect 를 "실행 → 정리 → 재실행" 하므로 정리 코드가 없으면 요청이 2번 나가고
+        //    두 응답이 모두 상태에 반영됨. 정리 시 이전 요청을 취소(abort)해서 마지막 요청 결과만 반영되도록 함.
+        const controller = new AbortController();
         const loadTags = async () => {
             setIsTagsLoading(true);
             try {
-                const tags = await apiClient.getAllUniqueTags();
+                const tags = await apiClient.getAllUniqueTags({ signal: controller.signal });
                 setAvailableTags(tags || []);
             } catch (error) {
+                if (error?.name === "AbortError") return; // 취소된 요청은 무시
                 console.error("고유 태그 로딩 실패:", error);
                 setAvailableTags([]);
             } finally {
-                setIsTagsLoading(false);
+                if (!controller.signal.aborted) setIsTagsLoading(false);
             }
         };
         loadTags();
+        return () => controller.abort();
     }, []);
 
     useEffect(() => {
+        // ✅ [수정] 검색 API 중복 호출 문제 - 이전 요청 취소
+        //    StrictMode 재실행뿐 아니라 페이지/정렬/필터를 빠르게 바꿀 때도, 늦게 도착한 이전 응답이
+        //    최신 결과를 덮어쓰지 않도록 effect 가 다시 실행되거나 언마운트되면 진행 중인 요청을 취소함.
+        const controller = new AbortController();
         const fetchData = async () => {
             setIsLoading(true);
             try {
@@ -63,19 +73,22 @@ export default function SearchPage() {
                     query: searchQuery.trim(), // ⬅️ '확정된' 검색어
                     sort: sortBy,              // ⬅️ 정렬
                     ...filters                 // ⬅️ 고급 필터
-                });
+                }, { signal: controller.signal }); // ✅ [수정] 취소 신호 전달
 
                 // console.log("API 응답 (result):", result);
                 setCasePage(result);
 
             } catch (error) {
+                if (error?.name === "AbortError") return; // ✅ [수정] 취소된 요청은 무시
                 console.error("사례 데이터를 가져오는 데 실패했습니다:", error);
             } finally {
-                setIsLoading(false);
+                // ✅ [수정] 취소된 요청이 로딩 상태를 끄지 않도록 (최신 요청이 아직 진행 중일 수 있음)
+                if (!controller.signal.aborted) setIsLoading(false);
             }
         };
 
         fetchData(); // 함수 실행
+        return () => controller.abort(); // ✅ [수정] 정리: 진행 중인 이전 요청 취소
     }, [currentPage, searchQuery, filters, sortBy]);
 
     const handleSearch = () => {

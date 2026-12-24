@@ -1,12 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useSearchParams } from "next/navigation"; // 👈 Import 추가
+import { useSearchParams } from "next/navigation";
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select"
-// 🔽 [추가] 페이지네이션 아이콘
-import { Search, Filter, Grid, List, SortAsc, ChevronLeft, ChevronRight } from "lucide-react"
+import { Search, Filter, Grid, List, SortAsc, ChevronLeft, ChevronRight } from "lucide-react" //  페이지네이션 아이콘
 import { CaseGrid } from "../../components/case-grid"
 import { CaseFilters } from "../../components/case-filters"
 import apiClient from "../../lib/api"
@@ -18,12 +17,12 @@ export default function CasesPage() {
 
   // 서버 페이지네이션용 State
   const [casePage, setCasePage] = useState(null)
-  const [currentPage, setCurrentPage] = useState(0) // 👈 현재 페이지 (0부터 시작)
+  const [currentPage, setCurrentPage] = useState(0) // 현재 페이지 (0부터 시작)
 
   // searchQuery의 초기값으로 initialQuery 사용
   const [searchQuery, setSearchQuery] = useState(initialQuery)
   const [viewMode, setViewMode] = useState("grid")
-  const [sortBy, setSortBy] = useState("date") // 👈 백엔드와 이 값을 맞춰야 함 (예: "date,desc")
+  const [sortBy, setSortBy] = useState("date")
   const [isLoading, setIsLoading] = useState(true)
   const [filters, setFilters] = useState({
     specialty: "",
@@ -37,6 +36,9 @@ export default function CasesPage() {
 
   // 모든 상태 변경을 감지하여 API를 호출하는 단일 useEffect
   useEffect(() => {
+    // ✅ [수정] 검색 API 중복 호출 문제 - search/page.jsx 와 동일하게 이전 요청 취소 추가
+    //    이 페이지는 검색어를 한 글자 입력할 때마다 요청하므로, 늦게 도착한 이전 응답이 최신 결과를 덮어쓸 수 있었음.
+    const controller = new AbortController();
     const fetchData = async () => {
       setIsLoading(true);
       try {
@@ -48,22 +50,24 @@ export default function CasesPage() {
           query: searchQuery.trim(),
           sort: sortBy,
           ...filters   // specialty, severity, ageGroup, gender
-        });
+        }, { signal: controller.signal }); // ✅ [수정] 취소 신호 전달
         console.log("API 응답 (result):", result);
 
         setCasePage(result);
       } catch (error) {
+        if (error?.name === "AbortError") return; // ✅ [수정] 취소된 요청은 무시
         console.error("사례 데이터를 가져오는 데 실패했습니다:", error);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false); // ✅ [수정]
       }
     };
 
     fetchData(); // 함수 실행
+    return () => controller.abort(); // ✅ [수정] 정리: 진행 중인 이전 요청 취소
   }, [currentPage, searchQuery, filters, sortBy]); // 모든 조건이 바뀔 때마다 재호출
 
 
-  // 🔽 [수정] 모든 핸들러가 페이지를 0으로 리셋하도록 변경
+  // 모든 핸들러가 페이지를 0으로 리셋하도록 변경
 
   const handleFilterChange = (newFilters) => {
     setFilters(newFilters);
@@ -120,7 +124,7 @@ export default function CasesPage() {
             </div>
 
             <div className="flex gap-2">
-              {/* 🔽 [수정] onValueChange에 수정된 핸들러 연결 */}
+              {/* onValueChange에 수정된 핸들러 연결 */}
               <Select value={sortBy} onValueChange={handleSortChange}>
                 <SelectTrigger className="w-[140px]">
                   <SortAsc className="mr-2 h-4 w-4" />
@@ -147,7 +151,7 @@ export default function CasesPage() {
             <div className="lg:col-span-3">
               {/* Results Summary */}
               <div className="flex justify-between items-center mb-6">
-                {/* 🔽 [수정] casePage.totalElements 사용 (null 체크 필수) */}
+                {/* casePage.totalElements 사용 (null 체크 필수) */}
                 <p className="text-sm text-muted-foreground">
                   총 {casePage ? casePage.totalElements : 0}건의 사례
                 </p>
@@ -173,7 +177,7 @@ export default function CasesPage() {
                   </div>
               )}
 
-              {/* ✨ [수정] 페이지네이션 UI (슬라이딩 윈도우 적용) */}
+              {/* 페이지네이션 UI (슬라이딩 윈도우 적용) */}
               {casePage && casePage.totalPages > 1 && (
                   <nav className="mt-8 flex justify-center">
                     <ul className="flex items-center gap-2">
@@ -189,12 +193,12 @@ export default function CasesPage() {
                         </Button>
                       </li>
 
-                      {/* === 🔽 [수정] 숫자 버튼 로직 === */}
+                      {/* 숫자 버튼 로직 */}
                       {(() => {
                         // 1. 필요한 변수 정의
                         const currentPage = casePage.number; // 현재 페이지 (0-indexed)
                         const totalPages = casePage.totalPages;
-                        const maxButtonsToShow = 5; // 👈 한 번에 보여줄 최대 버튼 수 (홀수 권장)
+                        const maxButtonsToShow = 5; // 한 번에 보여줄 최대 버튼 수 (홀수 권장)
                         const halfWindow = Math.floor(maxButtonsToShow / 2);
 
                         // 2. 윈도우의 시작(startPage)과 끝(endPage) 계산

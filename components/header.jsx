@@ -102,6 +102,18 @@ export function Header() {
                                 </NavigationMenuLink>
                             </NavigationMenuItem>
 
+                            {/* ✅ [추가] 커뮤니티 게시판 */}
+                            <NavigationMenuItem>
+                                <NavigationMenuLink asChild>
+                                    <Link
+                                        href="/community"
+                                        className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50"
+                                    >
+                                        커뮤니티
+                                    </Link>
+                                </NavigationMenuLink>
+                            </NavigationMenuItem>
+
                             <NavigationMenuItem>
                                 <NavigationMenuLink asChild>
                                     <Link
@@ -185,6 +197,10 @@ export function Header() {
                             </Link>
                             <Link href="/search" className="text-sm font-medium">
                                 고급 검색
+                            </Link>
+                            {/* ✅ [추가] 커뮤니티 게시판 */}
+                            <Link href="/community" className="text-sm font-medium">
+                                커뮤니티
                             </Link>
                             <Link href="/my-page" className="text-sm font-medium">
                                 마이페이지

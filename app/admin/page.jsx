@@ -71,6 +71,7 @@ export default function AdminPage() {
     const [selectedUser, setSelectedUser] = useState(null)
     const [selectedCase, setSelectedCase] = useState(null)
     const [isLoading, setIsLoading] = useState(false)
+    const [isImporting, setIsImporting] = useState(false) // 외부 API 가져오기 진행 상태
     const [message, setMessage] = useState("")
     const [userSearchQuery, setUserSearchQuery] = useState("")
     const [caseSearchQuery, setCaseSearchQuery] = useState("")
@@ -182,15 +183,32 @@ export default function AdminPage() {
 
     // API 통해 오진 사례 가져옴
     const handleDataImport = async () => {
-        setIsLoading(true)
+        setIsImporting(true)
+        setMessage("데이터를 가져오는 중입니다...")
 
-        await apiClient.importCases();
+        try {
+            const result = await apiClient.importCases();
+            const count = result?.savedCount ?? 0;
+            setMessage(`데이터 가져오기가 완료되었습니다. (${count}건 추가)`)
+            fetchCases();
+        } catch (error) {
+            console.error("데이터 가져오기 실패:", error);
+            setMessage(`데이터 가져오기에 실패했습니다. (${error.message || "서버 오류"})`)
+        } finally {
+            setIsImporting(false)
+            setTimeout(() => setMessage(''), 5000);
+        }
+    }
 
-        // Simulate import process
-        setTimeout(() => {
-            setMessage("데이터 가져오기가 완료되었습니다.")
-            setIsLoading(false)
-        }, 2000)
+    // 진행 중인 가져오기 중지
+    const handleCancelImport = async () => {
+        try {
+            const result = await apiClient.cancelImportCases();
+            setMessage(result?.message || "중지 요청을 보냈습니다.")
+        } catch (error) {
+            console.error("가져오기 중지 실패:", error);
+            setMessage("가져오기 중지 요청에 실패했습니다.")
+        }
     }
 
     // '새로고침' 버튼 통해 사례 불러오기
@@ -297,7 +315,7 @@ export default function AdminPage() {
                                         <FileText className="h-4 w-4 text-muted-foreground"/>
                                     </CardHeader>
                                     <CardContent>
-                                        <div className="text-2xl font-bold">2000+</div>
+                                        <div className="text-2xl font-bold">0</div>
                                         <p className="text-xs text-muted-foreground">등록된 전체 사례 수</p>
                                     </CardContent>
                                 </Card>
@@ -601,11 +619,16 @@ export default function AdminPage() {
                                             </CardHeader>
                                             <CardContent className="space-y-4">
                                                 <div className="grid md:grid-cols-1 gap-4">
-                                                    <Button onClick={handleDataImport} disabled={isLoading}
+                                                    <Button onClick={handleDataImport} disabled={isImporting}
                                                             className="h-20 flex-col gap-2">
                                                         <Download className="h-6 w-6"/>
-                                                        {isLoading ? "가져오는 중..." : "데이터 가져오기"}
+                                                        {isImporting ? "가져오는 중..." : "데이터 가져오기"}
                                                     </Button>
+                                                    {isImporting && (
+                                                        <Button onClick={handleCancelImport} variant="destructive">
+                                                            가져오기 중지
+                                                        </Button>
+                                                    )}
                                                     {/*<Button*/}
                                                     {/*    onClick={handleDataImport}*/}
                                                     {/*    disabled={isLoading}*/}
