@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Stethoscope } from "lucide-react"
 import { useUser } from "../context/usercontext"
-import {useRouter} from "next/navigation"; // ✅ Context 추가
+import {useRouter} from "next/navigation";
 
 export function Footer() {
 

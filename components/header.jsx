@@ -15,7 +15,7 @@ import {
 } from "./ui/navigation-menu"
 import {Search, Menu, X, Stethoscope} from "lucide-react"
 import apiClient from "../lib/api"
-import { useUser } from "../context/usercontext" // ✅ Context 추가
+import { useUser } from "../context/usercontext"
 
 export function Header() {
     const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -102,7 +102,6 @@ export function Header() {
                                 </NavigationMenuLink>
                             </NavigationMenuItem>
 
-                            {/* ✅ [추가] 커뮤니티 게시판 */}
                             <NavigationMenuItem>
                                 <NavigationMenuLink asChild>
                                     <Link
@@ -198,7 +197,6 @@ export function Header() {
                             <Link href="/search" className="text-sm font-medium">
                                 고급 검색
                             </Link>
-                            {/* ✅ [추가] 커뮤니티 게시판 */}
                             <Link href="/community" className="text-sm font-medium">
                                 커뮤니티
                             </Link>

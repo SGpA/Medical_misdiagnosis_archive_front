@@ -5,10 +5,8 @@ import {Badge} from "/components/ui/badge"
 import {Search, BookOpen, Users, TrendingUp, Shield, Clock} from "lucide-react"
 import {SearchBox} from '../components/ui/search-box';
 
-// ✅ [수정] 백엔드 주소 하드코딩(localhost:8080) 제거 → 환경 변수 사용
-//   이 함수는 브라우저가 아니라 Next 서버(배포 시 Vercel)에서 실행되고, 빌드할 때도 한 번 호출됨.
-//   - BACKEND_API_URL: 서버 전용 주소 (NEXT_PUBLIC_API_URL 이 "/api" 처럼 상대 경로일 때 필요)
-//   - 백엔드가 꺼져 있어도 빌드·화면이 깨지지 않도록 실패하면 빈 목록 (60초 뒤 다시 시도)
+// 메인 화면 최근 사례. Next 서버에서 실행돼서 서버용 주소(BACKEND_API_URL)가 있으면 그걸 먼저 씀
+// 백엔드가 꺼져 있어도 화면은 뜨도록 실패하면 빈 배열
 const SERVER_API_URL =
     process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api"
 
@@ -81,15 +79,15 @@ export default async function HomePage() {
                                         </CardHeader>
 
                                         <CardContent className="flex flex-col flex-1 p-6">
-                                            <div className="flex flex-wrap gap-1 mb-4"> {/* ⭐️ mb-4로 간격 추가 */}
+                                            <div className="flex flex-wrap gap-1 mb-4">
                                                 {(c.tags ?? []).slice(0, 3).map((keyword, index) => (
                                                     <Badge key={`keyword-${index}`} variant="secondary"
                                                            className="text-xs">
-                                                        {keyword} {/* ⭐️ 정의된 keyword 변수 사용 */}
+                                                        {keyword}
                                                     </Badge>
                                                 ))}
 
-                                                {/* ⭐️ 3개 이상일 때 +N 표시 (c.tags 사용) */}
+                                                {/* 3개 넘으면 +N 표시 */}
                                                 {(c.tags ?? []).length > 3 && (
                                                     <Badge variant="secondary" className="text-xs">
                                                         +{(c.tags.length - 3)}

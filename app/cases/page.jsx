@@ -36,8 +36,7 @@ export default function CasesPage() {
 
   // 모든 상태 변경을 감지하여 API를 호출하는 단일 useEffect
   useEffect(() => {
-    // ✅ [수정] 검색 API 중복 호출 문제 - search/page.jsx 와 동일하게 이전 요청 취소 추가
-    //    이 페이지는 검색어를 한 글자 입력할 때마다 요청하므로, 늦게 도착한 이전 응답이 최신 결과를 덮어쓸 수 있었음.
+    // 이전 요청 취소 (입력할 때마다 요청해서 늦게 온 응답이 최신 결과를 덮어쓰던 문제)
     const controller = new AbortController();
     const fetchData = async () => {
       setIsLoading(true);
@@ -50,20 +49,20 @@ export default function CasesPage() {
           query: searchQuery.trim(),
           sort: sortBy,
           ...filters   // specialty, severity, ageGroup, gender
-        }, { signal: controller.signal }); // ✅ [수정] 취소 신호 전달
+        }, { signal: controller.signal });
         console.log("API 응답 (result):", result);
 
         setCasePage(result);
       } catch (error) {
-        if (error?.name === "AbortError") return; // ✅ [수정] 취소된 요청은 무시
+        if (error?.name === "AbortError") return; // 취소된 요청은 무시
         console.error("사례 데이터를 가져오는 데 실패했습니다:", error);
       } finally {
-        if (!controller.signal.aborted) setIsLoading(false); // ✅ [수정]
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     fetchData(); // 함수 실행
-    return () => controller.abort(); // ✅ [수정] 정리: 진행 중인 이전 요청 취소
+    return () => controller.abort(); // 이전 요청 취소
   }, [currentPage, searchQuery, filters, sortBy]); // 모든 조건이 바뀔 때마다 재호출
 
 

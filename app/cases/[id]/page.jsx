@@ -1,7 +1,7 @@
 "use client"
 
 import {useState, useEffect} from "react"
-import {useParams, useRouter} from "next/navigation" // ✅ [추가] useRouter (글쓰기 이동용)
+import {useParams, useRouter} from "next/navigation"
 import Link from "next/link"
 import {CaseDetailContent} from "../../../components/case-detail-content"
 import {useToast} from "../../../hooks/use-toast"
@@ -16,7 +16,7 @@ import { useUser } from "../../../context/usercontext"
 export default function CaseDetailPage() {
     const { toast } = useToast();
     const params = useParams()
-    const router = useRouter() // ✅ [추가]
+    const router = useRouter()
     const id = params.id;
     const [case_, setCase] = useState(null)
     const [isBookmarked, setIsBookmarked] = useState(false)
@@ -33,7 +33,7 @@ export default function CaseDetailPage() {
     const correctDiagnosis = case_?.correctDiagnosis || "정보 없음";
 
     useEffect(() => {
-        // API 호출 로직으로 교체
+        // 사례 불러오기
         if (!id) {
             setIsLoading(false);
             return;
@@ -91,13 +91,13 @@ export default function CaseDetailPage() {
                 });
             }
 
-            // 5. API 실패 시 처리
+            // 실패 처리
         } catch (error) {
             console.error("북마크 처리 오류:", error);
-            // 5-A. UI 상태를 원래대로 되돌림 (롤백)
+            // 롤백
             setIsBookmarked(previousState);
 
-            // 5-B. 에러 토스트 (백엔드 메시지 사용)
+            // 에러 토스트 (백엔드 메시지)
             toast({
                 variant: "destructive",
                 title: "오류 발생",
@@ -106,7 +106,7 @@ export default function CaseDetailPage() {
         }
     }
 
-    // ✅ [추가] 커뮤니티에 이 사례를 첨부해서 글쓰기 (로그인 필요)
+    // 이 사례를 첨부해서 커뮤니티 글쓰기 (로그인 필요)
     const handleWritePost = () => {
         if (!user) {
             toast({
@@ -184,7 +184,7 @@ export default function CaseDetailPage() {
                         {/* Case Header */}
                         <Card>
                             <CardHeader>
-                                {/* ✅ [수정] 버튼이 늘어나서 모바일에서는 제목 아래로 내려가도록 (sm 이상은 기존처럼 오른쪽) */}
+                                {/* 모바일에선 버튼을 제목 아래로 */}
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="flex-1 min-w-0">
                                         {/* title 변수 사용 */}
@@ -193,7 +193,6 @@ export default function CaseDetailPage() {
                                         </div>
                                     </div>
                                     <div className="flex gap-2 shrink-0">
-                                        {/* ✅ [추가] 이 사례가 첨부된 상태로 커뮤니티 글쓰기 열기 */}
                                         <Button variant="outline" onClick={handleWritePost}>
                                             <PenSquare className="h-4 w-4 mr-1"/>
                                             이 사례로 글쓰기

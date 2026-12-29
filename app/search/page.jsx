@@ -30,16 +30,14 @@ export default function SearchPage() {
     const [filters, setFilters] = useState({
         tagFilters: [],
     });
-    const [availableTags, setAvailableTags] = useState([]); // ⬅️ DB에서 가져온 모든 고유 태그 목록
+    const [availableTags, setAvailableTags] = useState([]); // DB 에 있는 태그 목록
     const [isTagsLoading, setIsTagsLoading] = useState(true);
 
     const [searchHistory, setSearchHistory] = useState([]) // 검색 기록
     const { user } = useUser() // 로그인 유저 정보
 
     useEffect(() => {
-        // ✅ [수정] 검색 API 중복 호출 문제 - effect 정리(cleanup) 추가
-        //    개발 모드(React StrictMode)는 effect 를 "실행 → 정리 → 재실행" 하므로 정리 코드가 없으면 요청이 2번 나가고
-        //    두 응답이 모두 상태에 반영됨. 정리 시 이전 요청을 취소(abort)해서 마지막 요청 결과만 반영되도록 함.
+        // 정리할 때 요청 취소 (개발 모드에서 요청이 두 번 나가던 문제)
         const controller = new AbortController();
         const loadTags = async () => {
             setIsTagsLoading(true);
@@ -59,9 +57,7 @@ export default function SearchPage() {
     }, []);
 
     useEffect(() => {
-        // ✅ [수정] 검색 API 중복 호출 문제 - 이전 요청 취소
-        //    StrictMode 재실행뿐 아니라 페이지/정렬/필터를 빠르게 바꿀 때도, 늦게 도착한 이전 응답이
-        //    최신 결과를 덮어쓰지 않도록 effect 가 다시 실행되거나 언마운트되면 진행 중인 요청을 취소함.
+        // 조건 바뀌면 이전 요청 취소 (늦게 온 응답이 최신 결과를 덮어쓰던 문제)
         const controller = new AbortController();
         const fetchData = async () => {
             setIsLoading(true);
@@ -70,25 +66,25 @@ export default function SearchPage() {
                 const result = await apiClient.getAllCases({
                     page: currentPage,
                     size: size,
-                    query: searchQuery.trim(), // ⬅️ '확정된' 검색어
-                    sort: sortBy,              // ⬅️ 정렬
-                    ...filters                 // ⬅️ 고급 필터
-                }, { signal: controller.signal }); // ✅ [수정] 취소 신호 전달
+                    query: searchQuery.trim(), // 확정된 검색어
+                    sort: sortBy,
+                    ...filters
+                }, { signal: controller.signal });
 
                 // console.log("API 응답 (result):", result);
                 setCasePage(result);
 
             } catch (error) {
-                if (error?.name === "AbortError") return; // ✅ [수정] 취소된 요청은 무시
+                if (error?.name === "AbortError") return; // 취소된 요청은 무시
                 console.error("사례 데이터를 가져오는 데 실패했습니다:", error);
             } finally {
-                // ✅ [수정] 취소된 요청이 로딩 상태를 끄지 않도록 (최신 요청이 아직 진행 중일 수 있음)
+                // 취소된 요청이면 로딩 유지 (최신 요청이 아직 진행 중)
                 if (!controller.signal.aborted) setIsLoading(false);
             }
         };
 
         fetchData(); // 함수 실행
-        return () => controller.abort(); // ✅ [수정] 정리: 진행 중인 이전 요청 취소
+        return () => controller.abort(); // 이전 요청 취소
     }, [currentPage, searchQuery, filters, sortBy]);
 
     const handleSearch = () => {
@@ -112,27 +108,27 @@ export default function SearchPage() {
 
     const handleFilterChange = (key, value) => {
         setFilters((prev) => ({...prev, [key]: value}))
-        setCurrentPage(0); // ⬅️ 0페이지로 리셋 (useEffect 트리거)
+        setCurrentPage(0);
     }
 
     const handleSortChange = (newSortBy) => {
         setSortBy(newSortBy);
-        setCurrentPage(0); // ⬅️ 0페이지로 리셋 (useEffect 트리거)
+        setCurrentPage(0);
     }
 
     const clearFilters = () => {
         setFilters({
             specialty: "", severity: "", ageGroup: "", gender: "", dateRange: "",
         })
-        setInputValue("")  // ⬅️ 검색창(Input) 비우기
-        setSearchQuery("") // ⬅️ '실제 검색어' 비우기
+        setInputValue("") // 입력창 비우기
+        setSearchQuery("") // 검색어 비우기
         setSortBy("date")
-        setCurrentPage(0) // ⬅️ 0페이지로 리셋 (useEffect 트리거)
+        setCurrentPage(0)
     }
 
     const handlePageChange = (newPage) => {
         if (casePage && newPage >= 0 && newPage < casePage.totalPages) {
-            setCurrentPage(newPage); // ⬅️ 페이지만 변경 (useEffect 트리거)
+            setCurrentPage(newPage);
             window.scrollTo(0, 0);
         }
     }
@@ -165,15 +161,15 @@ export default function SearchPage() {
                     <p className="text-muted-foreground mb-6">검색을 통해 원하는 오진 사례를 찾아보세요</p>
                 </div>
 
-                {/* ⭐️ Main Search Bar (새 핸들러 연결) */}
+                {/* Main Search Bar */}
                 <div className="flex gap-4 mb-6">
                     <div className="flex-1 relative">
                         <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/>
                         <Input
                             placeholder="검색어를 입력하세요... (예시 : misdiagnosis)"
-                            value={inputValue} // ⬅️ 즉시 바뀌는 inputValue
-                            onChange={(e) => setInputValue(e.target.value)} // ⬅️ setInputValue
-                            onKeyPress={(e) => e.key === "Enter" && handleSearch()} // ⬅️ Enter로 검색
+                            value={inputValue}
+                            onChange={(e) => setInputValue(e.target.value)}
+                            onKeyPress={(e) => e.key === "Enter" && handleSearch()}
                             className="pl-10 h-12"
                         />
                     </div>
@@ -184,7 +180,7 @@ export default function SearchPage() {
                 </div>
 
                 <div className="grid lg:grid-cols-4 gap-8">
-                    {/* ⭐️ Filters Sidebar (새 핸들러 연결) */}
+                    {/* Filters Sidebar */}
                     <div className="lg:col-span-1">
                         <Card>
                             <CardHeader>
@@ -206,19 +202,17 @@ export default function SearchPage() {
                                             ) : availableTags.length > 0 ? (
                                                 availableTags.map((tag) => (
                                                     <div key={tag} className="flex items-center space-x-2">
-                                                        <input // ⭐️ 표준 Input/Checkbox 태그 사용
+                                                        <input
                                                             type="checkbox"
                                                             id={`tag-${tag}`}
                                                             className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                                                            // ⬇️⬇️⬇️ ⭐️ 1. 체크 상태 안전 확보 ⭐️ ⬇️⬇️⬇️
                                                             checked={filters.tagFilters?.includes(tag)}
                                                             onChange={(e) => {
-                                                                // ⬇️⬇️⬇️ ⭐️ 2. 배열 업데이트 로직 수정 (오류 지점) ⭐️ ⬇️⬇️⬇️
-                                                                // 💡 prev.filter를 읽기 전에 filters.tagFilters가 배열인지 확인
-                                                                const currentTags = filters.tagFilters ?? []; // ⬅️ 안전하게 빈 배열 할당
+                                                                // tagFilters 가 없을 수도 있어서 빈 배열로
+                                                                const currentTags = filters.tagFilters ?? [];
 
                                                                 handleFilterChange('tagFilters', e.target.checked
-                                                                    ? [...currentTags, tag] // ✅ 스프레드 연산자 사용
+                                                                    ? [...currentTags, tag]
                                                                     : currentTags.filter(t => t !== tag)
                                                                 );
                                                             }}
@@ -278,7 +272,7 @@ export default function SearchPage() {
                         )}
                     </div>
 
-                    {/* ⭐️ Main Content (Tabs UI + 새 로직 적용) */}
+                    {/* Main Content */}
                     <div className="lg:col-span-3">
                         <Tabs defaultValue="results" className="w-full">
                             <TabsList className="grid w-full grid-cols-1">
@@ -290,7 +284,7 @@ export default function SearchPage() {
                             {/* 1. "검색 결과" 탭 */}
                             <TabsContent value="results" className="mt-6">
 
-                                {/* ⭐️ 정렬 Select (CasesPage.js에서 가져옴) */}
+                                {/* 정렬 */}
                                 <div className="flex justify-between items-center mb-6">
                                     <p className="text-sm text-muted-foreground">
                                         총 {casePage ? casePage.totalElements : 0}건의 사례
@@ -308,7 +302,7 @@ export default function SearchPage() {
                                     </Select>
                                 </div>
 
-                                {/* ⭐️ 로딩 / 결과 표시 / 빈 결과 로직 (CasesPage.js 로직) */}
+                                {/* 로딩 / 결과 / 결과 없음 */}
                                 {isLoading ? (
                                     <div className="text-center py-12">
                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
@@ -327,7 +321,7 @@ export default function SearchPage() {
                                     </div>
                                 )}
 
-                                {/* ⭐️ 페이지네이션 (CasesPage.js의 슬라이딩 윈도우 로직) */}
+                                {/* 페이지네이션 */}
                                 {casePage && casePage.totalPages > 1 && (
                                     <nav className="mt-8 flex justify-center">
                                         <ul className="flex items-center gap-2">

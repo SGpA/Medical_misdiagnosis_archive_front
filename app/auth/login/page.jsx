@@ -11,11 +11,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../..
 import { Alert, AlertDescription } from "../../../components/ui/alert"
 import { Stethoscope, Eye, EyeOff } from "lucide-react"
 import apiClient from "../../../lib/api"
-import { useUser } from "../../../context/usercontext"  // ✅ 추가
+import { useUser } from "../../../context/usercontext"
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
-  const { setUser } = useUser()  // ✅ UserContext에서 setUser 가져오기
+  const { setUser } = useUser()
   const [formData, setFormData] = useState({
     email: "",
     password: "",

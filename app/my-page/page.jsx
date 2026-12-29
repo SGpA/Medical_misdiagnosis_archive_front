@@ -48,11 +48,11 @@ export default function MyPage() {
 
 
     useEffect(() => {
-        // ⭐️ user가 존재하고 ID가 있을 때만 실행
+        // 로그인 유저 있을 때만
         if (user && user.id) {
             apiClient.getBookmarks()
                 .then((data) => {
-                    // API는 CaseDto 배열을 반환합니다.
+                    // CaseDto 배열로 옴
                     setBookmarkedCases(data || []);
                     console.log("북마크 목록 로드 성공:", data.length, "건");
                 })
@@ -305,7 +305,7 @@ export default function MyPage() {
                                     {bookmarkedCases.length > 0 ? (
                                         <>
                                             <div className="grid md:grid-cols-2 gap-6">
-                                                {casesToDisplay.map((case_) => ( // ⬅️ casesToDisplay 사용
+                                                {casesToDisplay.map((case_) => (
                                                     <div key={case_.id} className="relative">
                                                         <CaseCard case={case_} user={user}/>
                                                         <Button
@@ -320,7 +320,7 @@ export default function MyPage() {
                                                 ))}
                                             </div>
 
-                                            {/* ⭐️ 2. 페이지네이션 버튼 추가 */}
+                                            {/* 페이지네이션 */}
                                             {totalBookmarkPages > 1 && (
                                                 <div className="flex justify-center mt-6 space-x-2">
                                                     <Button

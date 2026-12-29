@@ -17,7 +17,7 @@ const CONTENT_MAX = 5000
 
 // 글쓰기·수정 공용 폼
 // initial: { title, content, cases: [{ id, title, ... }] }
-// onSubmit({ title, content, caseIds }) 은 Promise 를 반환 (실패 시 throw → 폼 유지)
+// onSubmit({ title, content, caseIds }) 은 Promise 반환 (실패해서 throw 하면 폼 내용 유지)
 export function PostForm({ initial = {}, submitLabel = "등록", onSubmit, onCancel }) {
     const [title, setTitle] = useState(initial.title ?? "")
     const [content, setContent] = useState(initial.content ?? "")

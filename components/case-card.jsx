@@ -29,8 +29,6 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
   const description = medicalCase?.description || "설명 없음"
   const specialty = medicalCase?.specialty || "전문과목 미정"
   const severity = medicalCase?.severity || "low"
-  // ✅ [참고] '자세히 보기' / 제목 클릭 시 "사례를 찾을 수 없습니다" 오류의 원인은 프론트가 아니라 백엔드였음.
-  //    CaseController.getCaseById 의 @PathVariable 이름 누락으로 GET /api/cases/{id} 가 500(로그인)/401(비로그인) 을 반환 → 수정 완료.
   const id = medicalCase?.id || "unknown"
 
   // 작성자, 관련 질병/키워드, 등록일
@@ -70,13 +68,13 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
         });
       }
 
-      // 5. API 실패 시 처리
+      // 실패 처리
     } catch (error) {
       console.error("북마크 처리 오류:", error);
-      // 5-A. UI 상태를 원래대로 되돌림 (롤백)
+      // 롤백
       setIsBookmarked(previousState);
 
-      // 5-B. 에러 토스트 (백엔드 메시지 사용)
+      // 에러 토스트 (백엔드 메시지)
       toast({
         variant: "destructive",
         title: "오류 발생",
@@ -134,28 +132,22 @@ export function CaseCard({ case: medicalCase, viewMode = "grid", user }) {
             </div>
 
             {/* Meta Info */}
-            {/* ✅ [수정] 레이아웃 변경
-                - 기존: [작성자 · 날짜] ............ [자세히 보기]  (한 줄)
-                - 변경: 1줄  [작성자]
-                        2줄  [날짜] ............ [자세히 보기]
-                  작성자와 날짜는 왼쪽 정렬, '자세히 보기'는 날짜와 같은 줄 오른쪽에 배치 */}
             <div className="text-xs text-muted-foreground pt-2 border-t mt-4 space-y-1">
 
-              {/* 1줄: 작성자 표시 (User 아이콘) - 길면 말줄임 처리 */}
+              {/* 작성자 (길면 말줄임) */}
               <div className="flex items-center gap-1 min-w-0">
                 <User className="w-3 h-3 shrink-0" />
                 <span className="truncate">{authors}</span>
               </div>
 
-              {/* 2줄: 발행일(왼쪽) + 자세히 보기(오른쪽) */}
+              {/* 발행일 + 자세히 보기 */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1">
                   <Calendar className="w-3 h-3 shrink-0" />
-                  {pubDate} {/* pubDate 문자열 그대로 사용 */}
+                  {pubDate}
                 </div>
 
-                {/* ✅ [수정] <Link> 안에 <Button>(button 태그)을 넣으면 a 안에 button 이 중첩되는 잘못된 HTML 이 되므로
-                    Button 의 asChild 로 Link 자체를 버튼 스타일로 렌더링 */}
+                {/* Link 안에 button 이 중첩되지 않게 asChild 사용 */}
                 <Button variant="ghost" size="sm" asChild>
                   <Link href={`/cases/${id}`}>자세히 보기</Link>
                 </Button>

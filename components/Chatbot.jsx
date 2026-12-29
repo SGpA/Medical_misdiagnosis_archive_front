@@ -1,12 +1,11 @@
-// src/components/Chatbot.jsx
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { Card, CardHeader, CardContent, CardTitle, CardDescription } from './ui/card'; // Card 컴포넌트 추가
+import { Card, CardHeader, CardContent, CardTitle, CardDescription } from './ui/card';
 import apiClient from '../lib/api';
-import { Send, Bot } from 'lucide-react'; // 아이콘 추가
+import { Send, Bot } from 'lucide-react';
 
 export function Chatbot({ messages = [], setMessages }) {
     const [prompt, setPrompt] = useState('');
@@ -18,7 +17,7 @@ export function Chatbot({ messages = [], setMessages }) {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
 
-    // ⬇️⬇️⬇️ ⭐️ 3. 메시지 상태 변경 시 스크롤 ⬇️⬇️⬇️
+    // 메시지 추가되면 맨 아래로 스크롤
     useEffect(() => {
         scrollToBottom();
     }, [messages]); // messages 배열이 업데이트될 때마다 스크롤
@@ -26,7 +25,7 @@ export function Chatbot({ messages = [], setMessages }) {
     const handleSend = async (e) => {
         e.preventDefault();
         const userMessage = prompt.trim();
-        // ⭐️ 4. setMessages 함수가 없으면 경고 후 종료 (방어적 코드)
+        // setMessages 없으면 종료
         if (!userMessage || isLoading || typeof setMessages !== 'function') {
             console.error("setMessages 함수가 유효하지 않습니다.");
             return;
@@ -34,7 +33,7 @@ export function Chatbot({ messages = [], setMessages }) {
 
         setIsLoading(true);
 
-        // 1. 사용자 메시지를 목록에 추가
+        // 사용자 메시지 추가
         const newMessageId = Date.now();
         setMessages(prev => [...prev, { id: newMessageId, text: userMessage, sender: 'user' }]);
         setPrompt('');
@@ -42,7 +41,7 @@ export function Chatbot({ messages = [], setMessages }) {
         try {
             const result = await apiClient.sendChatMessage(userMessage);
 
-            // 2. 챗봇 응답을 목록에 추가
+            // 챗봇 응답 추가
             setMessages(prev => [...prev, { id: newMessageId + 1, text: result.response, sender: 'bot' }]);
 
         } catch (error) {
@@ -77,7 +76,7 @@ export function Chatbot({ messages = [], setMessages }) {
                             </div>
                         </div>
                     ))}
-                    {/* ⭐️ 5. 스크롤 위치를 잡아줄 빈 div */}
+                    {/* 스크롤 위치용 */}
                     <div ref={messagesEndRef} />
 
                     {isLoading && (

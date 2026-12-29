@@ -6,9 +6,9 @@ import Link from "next/link"
 import { Header } from "../../../../../components/header"
 import { Footer } from "../../../../../components/footer"
 import { Button } from "../../../../../components/ui/button"
-import { Input } from "../../../../../components/ui/input" // ⭐️ Input 컴포넌트 사용
-import { Textarea } from "../../../../../components/ui/textarea" // ⭐️ Textarea 컴포넌트 사용
-import { Label } from "../../../../../components/ui/label" // ⭐️ Label 컴포넌트 사용
+import { Input } from "../../../../../components/ui/input"
+import { Textarea } from "../../../../../components/ui/textarea"
+import { Label } from "../../../../../components/ui/label"
 import { Badge } from "../../../../../components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../../../components/ui/card"
 import { Separator } from "../../../../../components/ui/separator"
@@ -38,7 +38,7 @@ export default function CaseAdminEditPage() {
   const initialDiagnosis = case_?.initialDiagnosis || ""; // 초기 진단
   const correctDiagnosis = case_?.correctDiagnosis || ""; // 정확한 진단
 
-  // --- ⬇️ 데이터 로딩 useEffect ⬇️ ---
+  // 데이터 로딩
   useEffect(() => {
     if (!caseId) {
       setIsLoading(false);
@@ -47,9 +47,9 @@ export default function CaseAdminEditPage() {
     const fetchCaseDetail = async () => {
       setIsLoading(true);
       try {
-        const data = await apiClient.getCaseById(caseId); // ⬅️ API 호출
+        const data = await apiClient.getCaseById(caseId);
         setOriginalCase(data);
-        setEditData(data); // ⭐️ 수정 데이터에 초기 API 값 설정
+        setEditData(data); // 수정 폼 초기값
       } catch (error) {
         console.error("상세 사례 로드 실패:", error);
         setOriginalCase(null);
@@ -61,7 +61,7 @@ export default function CaseAdminEditPage() {
   }, [caseId])
 
 
-  // --- ⬇️ 핸들러: 폼 입력 변경 ⬇️ ---
+  // 입력 변경
   const handleInputChange = (field, value) => {
     setEditData(prev => ({
       ...prev,
@@ -69,17 +69,17 @@ export default function CaseAdminEditPage() {
     }));
   };
 
-  // --- ⬇️ 핸들러: 저장 (Save) ⬇️ ---
+  // 저장
   const handleSave = async () => {
     if (!editData) return;
     setIsSaving(true);
     try {
-      // 1. API 호출 (PUT /api/cases/{id})
+      // 수정 API 호출
       await apiClient.updateCaseDetails(caseId, editData);
 
       alert("사례가 성공적으로 수정되었습니다.");
 
-      // 2. 관리 페이지로 리다이렉트 (예: /admin/cases)
+      // 저장 후 관리자 페이지로
       router.back();
 
     } catch (error) {
@@ -90,7 +90,6 @@ export default function CaseAdminEditPage() {
     }
   };
 
-  // --- ⬇️ 렌더링 준비 ⬇️ ---
   if (isLoading || !editData) {
     return (
         <div className="min-h-screen bg-background text-center py-20">
@@ -103,7 +102,6 @@ export default function CaseAdminEditPage() {
 
 
 
-  // --- ⬇️ JSX (UI) 렌더링 ⬇️ ---
   return (
       <div className="min-h-screen bg-background">
 
@@ -124,7 +122,7 @@ export default function CaseAdminEditPage() {
           <div className="grid lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
 
-              {/* ⭐️ Case Header (수정 가능 필드) */}
+              {/* Case Header (수정 가능 필드) */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-2xl mb-3 text-balance">사례 수정</CardTitle>
@@ -205,7 +203,6 @@ export default function CaseAdminEditPage() {
                       onChange={(e) => handleInputChange('pubDate', e.target.value)}
                   />
 
-                  {/* ⭐️ 기타 필드 (severity, keywords 등)도 이 방식으로 구현 가능 */}
 
                 </CardContent>
               </Card>

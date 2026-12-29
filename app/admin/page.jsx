@@ -65,7 +65,7 @@ export default function AdminPage() {
 
     const [cases, setCases] = useState([])
     const [currentPage, setCurrentPage] = useState(1); // 현재 페이지 상태
-    const [totalPages, setTotalPages] = useState(1);   // ⭐️ 총 페이지 수
+    const [totalPages, setTotalPages] = useState(1); // 총 페이지 수
     const [isLoadingMore, setIsLoadingMore] = useState(false); // '더 보기' 로딩 상태
     const [hasMore, setHasMore] = useState(true); // 더 불러올 데이터가 있는지 여부
     const [selectedUser, setSelectedUser] = useState(null)
@@ -109,7 +109,7 @@ export default function AdminPage() {
     // 사례 업데이트 및 삭제
     const handleUpdateCase = (caseId) => {
 
-        // 1. ID에 해당하는 사례 데이터를 현재 목록(state)에서 찾습니다. (이 로직은 유지)
+        // 현재 목록에서 해당 사례 찾기
         const caseToEdit = cases.find(c => c.id === caseId);
 
         if (caseToEdit) {
@@ -117,7 +117,7 @@ export default function AdminPage() {
 
         } else {
             console.error("수정할 사례 ID를 찾을 수 없습니다:", caseId);
-            // 🚨 토스트 알림으로 사용자에게 즉시 피드백
+            // 토스트로 알림
             toast({
                 variant: "destructive",
                 title: "오류",
@@ -134,7 +134,7 @@ export default function AdminPage() {
 
                 setMessage("사례가 삭제되었습니다.");
 
-                // 5. 메시지 자동 제거 (선택 사항)
+                // 메시지 자동 제거
                 setTimeout(() => setMessage(''), 3000);
 
             } catch (error) {
@@ -149,13 +149,12 @@ export default function AdminPage() {
     const handleUpdateUserRole = async (userId, newRole) => {
         const previousUsers = users; // 롤백을 위해 이전 상태 저장
 
-        // 1. ⭐️ UI를 즉시 업데이트하여 반응성을 높임 (Optimistic Update)
+        // 화면 먼저 바꿔두고 실패하면 아래에서 롤백
         setUsers(users.map((user) => (user.id === userId ? {...user, role: newRole, updatedAt: new Date()} : user)))
         setMessage(`사용자 권한이 ${newRole}로 업데이트되는 중...`)
 
         try {
-            // 2. ⭐️ API 호출: 새 역할과 사용자 ID를 전송
-            // 🚨 백엔드에 PATCH /api/admin/users/{userId}/role 엔드포인트가 필요합니다.
+            // 권한 변경 API 호출
             await apiClient.updateUserRole(userId, newRole);
             const successMessage = `사용자 권한이 ${newRole}로 성공적으로 업데이트되었습니다.`;
             setMessage(successMessage);
@@ -168,7 +167,7 @@ export default function AdminPage() {
         } catch (error) {
             console.error("사용자 권한 업데이트 실패:", error);
 
-            // 4. 롤백: API 실패 시 이전 상태로 되돌림
+            // 실패하면 롤백
             setUsers(previousUsers);
             const detailedError = error.message || "알 수 없는 서버 오류";
             const errorMessage = `오류: 권한 업데이트에 실패했습니다. (${detailedError})`;
@@ -213,7 +212,7 @@ export default function AdminPage() {
 
     // '새로고침' 버튼 통해 사례 불러오기
     useEffect(() => {
-        // API 호출 시 page 인자를 사용하지 않으므로, fetchCases()로 호출합니다.
+        // currentPage 는 fetchCases 안에서 씀
         fetchCases();
     }, [currentPage]);
 
@@ -222,9 +221,8 @@ export default function AdminPage() {
         const limit = 30;
         setIsLoading(true);
 
-        // ⭐️ API 호출 시 현재 페이지와 고정된 limit(30)을 사용합니다.
+        // 현재 페이지 기준 30개씩
         try {
-            // limit을 30으로 설정하고, 현재 페이지를 전송합니다.
             // const response = await apiClient.getAdminCases(`?page=${currentPage}&limit=30`);
             const response = await apiClient.getAdminCases(currentPage, limit);
             console.log(response);
@@ -241,17 +239,16 @@ export default function AdminPage() {
                 author: c.author || "-",
             }));
 
-            // ⭐️ 핵심: 기존 데이터를 덮어씁니다 (무한 스크롤 아님)
+            // 기존 목록 덮어쓰기 (무한 스크롤 X)
             setCases(mappedCases);
 
-            // ⭐️ 총 페이지 수를 업데이트합니다.
             setTotalPages(totalPages);
 
         } catch (error) {
             console.error("오진 사례 불러오기 실패:", error);
         } finally {
             setIsLoading(false);
-            // 무한 스크롤 관련 isLoadingMore, setHasMore 로직은 제거합니다.
+            // 무한 스크롤은 빼고 페이지네이션으로 변경
         }
     }
 
@@ -261,7 +258,7 @@ export default function AdminPage() {
     //     fetchCases(nextPage);
     // };
 
-    const maxButtonsToShow = 5; // ⭐️ 한 번에 보여줄 최대 버튼 개수 (현재 페이지 포함)
+    const maxButtonsToShow = 5; // 한 번에 보여줄 페이지 버튼 수
     let startPage = Math.max(1, currentPage - Math.floor(maxButtonsToShow / 2));
     let endPage = Math.min(totalPages, startPage + maxButtonsToShow - 1);
 
@@ -534,7 +531,7 @@ export default function AdminPage() {
                                             </div>
                                         </CardContent>
                                         <div className="flex justify-center mt-6">
-                                            {/* Pagination 컴포넌트를 사용하고 핸들러를 연결합니다. */}
+                                            {/* 페이지네이션 */}
                                             <Pagination>
                                                 <PaginationContent>
                                                     {/* 이전 페이지 버튼 */}
@@ -557,7 +554,7 @@ export default function AdminPage() {
                                                             <PaginationEllipsis />
                                                         </PaginationItem>
                                                     )}
-                                                    {/* ⭐️ 계산된 페이지 번호 목록 */}
+                                                    {/* 페이지 번호 */}
                                                     {pageNumbers.map(pageNumber => (
                                                         <PaginationItem key={pageNumber}>
                                                             <PaginationLink
@@ -596,7 +593,7 @@ export default function AdminPage() {
                                             </Pagination>
                                         </div>
                                         {/*<div className="text-center mt-8">*/}
-                                            {/* 더 불러올 데이터가 있을 때만 버튼을 보여줍니다. */}
+                                            {/* 더 불러올 데이터 있을 때만 버튼 표시 */}
                                             {/*{hasMore && (*/}
                                             {/*    <Button onClick={handleLoadMore} disabled={isLoadingMore}>*/}
                                             {/*        {isLoadingMore ? "불러오는 중..." : "더 보기"}*/}
